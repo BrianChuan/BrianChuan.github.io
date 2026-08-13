@@ -856,12 +856,54 @@ function exportAnkiCSV() {
   csvContent += "Front,Back,Tags\n";
 
   vocab.forEach(v => {
-    // Escape quotes in CSV
-    const cleanWord = v.word.replace(/"/g, '""');
-    const cleanDef = (v.definition || "").replace(/"/g, '""');
+    const source = v.source || '沈浸式英文';
+    const word = v.word || '';
+    const definition = v.definition || '';
+    const sentenceText = v.sentence || '';
+    
+    // Format sentences
+    const sentenceHtml = sentenceText.split('\n')
+      .filter(s => s.trim().length > 0)
+      .map(s => `<div style="margin-bottom: 10px;"><span style="color: #888; margin-right: 10px;">[例]</span>${s.trim()}</div>`)
+      .join('');
+
+    const frontHtml = `
+<div style="background-color: #2b2b2b; color: #d4d4d4; font-family: sans-serif; border-radius: 8px 8px 0 0; border: 1px solid #444; border-bottom: none; padding: 20px; max-width: 600px; margin: 0 auto; text-align: left; box-sizing: border-box;">
+  <div style="display: flex; justify-content: space-between; font-size: 14px; color: #888; border-bottom: 1px solid #444; padding-bottom: 10px; margin-bottom: 20px;">
+    <span>${source}</span>
+    <span>🎉 Immersive English</span>
+  </div>
+  <div style="display: flex; justify-content: space-between; align-items: center;">
+    <div style="width: 40px; height: 40px; border-radius: 50%; border: 2px solid #d4d4d4; display: flex; justify-content: center; align-items: center;">
+      <div style="width: 0; height: 0; border-top: 10px solid transparent; border-bottom: 10px solid transparent; border-left: 15px solid #d4d4d4; margin-left: 5px;"></div>
+    </div>
+    <div style="font-size: 48px; color: #fff; font-weight: bold; text-align: center; flex: 1;">${word}</div>
+    <div style="font-size: 28px;">🔍</div>
+  </div>
+</div>
+    `.replace(/"/g, '""').replace(/\n/g, '');
+
+    const backHtml = `
+<div style="background-color: #2b2b2b; color: #d4d4d4; font-family: sans-serif; border-radius: 0 0 8px 8px; border: 1px solid #444; border-top: 1px solid #444; padding: 20px; max-width: 600px; margin: 0 auto; text-align: left; box-sizing: border-box;">
+  <div style="font-size: 20px; line-height: 1.6;">
+    ${definition ? `<div style="margin-bottom: 15px;"><span style="color: #888; margin-right: 10px;">[義]</span>${definition}</div>` : ''}
+    ${sentenceHtml}
+  </div>
+</div>
+<script>
+  setTimeout(function() {
+    var hrs = document.querySelectorAll('hr');
+    if(hrs) {
+      hrs.forEach(function(hr) { hr.style.display = 'none'; });
+    }
+    document.body.style.backgroundColor = '#2b2b2b';
+  }, 0);
+</script>
+    `.replace(/"/g, '""').replace(/\n/g, '');
+
     const tag = "Brian_Immersion_Tracker";
 
-    csvContent += `"${cleanWord}","${cleanDef}","${tag}"\n`;
+    csvContent += `"${frontHtml}","${backHtml}","${tag}"\n`;
   });
 
   const encodedUri = encodeURI(csvContent);
