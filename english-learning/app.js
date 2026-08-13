@@ -852,7 +852,7 @@ function exportAnkiCSV() {
 
   // Generate CSV Headers and Rows
   // Anki supports importing comma-separated values: Front, Back, Tags
-  let csvContent = "data:text/csv;charset=utf-8,";
+  let csvContent = "\uFEFF"; // 加入 UTF-8 BOM 避免 Excel 中文亂碼
   csvContent += "Front,Back,Tags\n";
 
   vocab.forEach(v => {
@@ -906,13 +906,17 @@ function exportAnkiCSV() {
     csvContent += `"${frontHtml}","${backHtml}","${tag}"\n`;
   });
 
-  const encodedUri = encodeURI(csvContent);
+  const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  
   const downloadAnchor = document.createElement("a");
-  downloadAnchor.setAttribute("href", encodedUri);
+  downloadAnchor.setAttribute("href", url);
   downloadAnchor.setAttribute("download", `anki_english_cards_${getLocalDateString(new Date())}.csv`);
   document.body.appendChild(downloadAnchor);
   downloadAnchor.click();
   downloadAnchor.remove();
+  
+  URL.revokeObjectURL(url);
 }
 
 /* ==========================================================================
