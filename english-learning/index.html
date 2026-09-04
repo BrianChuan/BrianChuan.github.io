@@ -47,6 +47,7 @@
                 <h1>英文沉浸式學習紀錄器 <span>Immersive Tracker</span></h1>
             </div>
             <div class="header-actions" style="display: flex; align-items: center; gap: 15px;">
+                <div id="userProfileBadge" class="user-badge" style="display:none;"><i class="fas fa-user-circle"></i> <span id="currentUserName">Brian</span></div>
                 <button id="openVocabLibraryBtn" class="btn-secondary-custom" style="padding: 6px 12px; font-size: 13px; border-color: var(--accent-emerald); color: var(--accent-emerald);"><i class="fas fa-book"></i> 單字庫</button>
                 <button id="syncNowBtn" class="btn-secondary-custom" style="padding: 6px 12px; font-size: 13px;"><i class="fas fa-cloud-upload-alt"></i> 同步</button>
                 <button id="logoutBtn" class="btn-secondary-custom" style="display: none; padding: 6px 12px; font-size: 13px;"><i class="fas fa-sign-out-alt"></i> 登出</button>
@@ -58,15 +59,19 @@
     <main class="app-container">
         <!-- Section 1: Dashboard Stats -->
         <section class="dashboard-grid">
-            <!-- Daily Goal Card -->
+            <!-- Daily Goal Card (2 hours) -->
             <div class="stats-card glass">
-                <div class="card-icon"><i class="fas fa-bullseye text-emerald"></i></div>
+                <div class="card-icon"><i class="fas fa-bullseye text-cyan"></i></div>
                 <div class="card-info" style="width: 100%;">
-                    <h3>今日目標 (Daily Goal)</h3>
-                    <div class="stats-value"><span id="dailyHoursLogged">0.0</span> / <span style="font-size: 16px; color: var(--text-secondary);">1~2 小時</span></div>
-                    <div class="progress-bar-container" style="position: relative;">
-                        <div class="progress-bar" id="dailyProgressBar" style="width: 0%; background: var(--accent-emerald);"></div>
-                        <!-- Milestone Marker for 1 Hour -->
+                    <div style="display: flex; justify-content: space-between; align-items: baseline;">
+                        <h3>今日累積時數 (目標 2h)</h3>
+                        <span id="dailyTotalBadge" style="font-size: 11px; font-weight: bold; color: var(--accent-cyan);">0h 0m</span>
+                    </div>
+                    <div class="dual-progress-container" style="position: relative; margin-top: 8px;">
+                        <div class="dual-progress-bar">
+                            <div id="inputProgressBar" class="progress-segment input-segment" style="width: 0%;" title="輸入時長"></div>
+                            <div id="outputProgressBar" class="progress-segment output-segment" style="width: 0%;" title="輸出時長"></div>
+                        </div>
                         <div style="position: absolute; left: 50%; top: -4px; bottom: -4px; width: 2px; background: rgba(255,255,255,0.8); z-index: 1;"></div>
                     </div>
                     <p class="stats-subtitle" id="dailyGoalPctText">最低標準 1 小時 (50%)</p>
@@ -131,49 +136,42 @@
             </div>
         </section>
 
-        <!-- Section 2: Logging and Tools -->
-        <div class="content-split-layout">
-            <!-- Left Side: Loggers -->
-            <div class="layout-main-column">
-                <div class="logging-tabs glass">
-                    <div style="display:flex; justify-content:space-between; align-items:center; padding: 10px 15px 0 15px;">
-                        <div></div> <!-- spacer -->
-                        <div style="display:flex; align-items:center; gap: 8px;">
-                            <button type="button" class="btn-text-only text-cyan" id="toggleCustomDateBtn" style="font-size: 12px; padding: 0;"><i class="fas fa-calendar-plus"></i> 補登舊紀錄</button>
-                            <input type="date" id="customLogDate" class="form-control-custom" style="display: none; padding: 2px 6px; font-size: 12px; width: auto; height: auto; background: rgba(0,0,0,0.2);">
-                        </div>
-                    </div>
-                    <div class="tab-headers">
-                        <button class="tab-btn active" data-tab="input-log-tab"><i class="fas fa-sign-in-alt text-cyan"></i> 輸入紀錄 (Input)</button>
-                        <button class="tab-btn" data-tab="output-log-tab"><i class="fas fa-sign-out-alt text-emerald"></i> 輸出紀錄 (Output)</button>
-                    </div>
+        <!-- Section 2: Logger & Forms -->
+        <section class="content-grid">
+            <!-- Daily Input & Output Logger Card -->
+            <div class="form-card glass">
+                <div class="card-header-tabs">
+                    <button class="tab-btn active" id="inputTabBtn" onclick="switchLogTab('input')"><i class="fas fa-headphones"></i> 今日輸入紀錄 (Input)</button>
+                    <button class="tab-btn" id="outputTabBtn" onclick="switchLogTab('output')"><i class="fas fa-comment-dots"></i> 今日輸出紀錄 (Output)</button>
+                </div>
 
+                <div class="card-body">
                     <!-- Input Logger -->
                     <div id="input-log-tab" class="tab-content active">
                         <form id="inputLogForm">
                             <div class="form-row">
                                 <div class="form-group col-6">
-                                    <label class="form-label">輸入來源</label>
+                                    <label class="form-label">輸入學習來源</label>
                                     <select id="inputSource" class="form-control-custom" required>
-                                        <option value="YouTube">YouTube 影片</option>
-                                        <option value="Netflix">Netflix</option>
-                                        <option value="Podcast">Podcast 音訊</option>
-                                        <option value="Article">商業/科技文章</option>
-                                        <option value="Other">其他素材</option>
+                                        <option value="YouTube">YouTube 影片 (全英文內容)</option>
+                                        <option value="Podcast">Podcast (純音檔聽力)</option>
+                                        <option value="Netflix">Netflix / 影集 / 電影 (英文字幕)</option>
+                                        <option value="Audiobook">有聲書 (Audiobook)</option>
+                                        <option value="Reading">外文技術文章 / 小說閱讀</option>
                                     </select>
                                 </div>
                                 <div class="form-group col-6">
                                     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 8px;">
-                                        <label class="form-label" style="margin-bottom:0;">學習時長 (幾時幾分)</label>
+                                        <label class="form-label" style="margin-bottom:0;">輸入時長 (幾時幾分)</label>
                                         <button type="button" class="btn-text-only text-cyan" id="toggleInputTimerBtn" style="font-size:11px; font-weight:600;"><i class="fas fa-stopwatch"></i> 啟動計時器</button>
                                     </div>
                                     <div id="inputManualTimeBox">
                                         <input type="time" id="inputDuration" class="form-control-custom" required value="01:00">
                                     </div>
-                                    <div id="inputTimerBox" style="display: none; align-items: center; gap: 10px;">
-                                        <div class="timer-display" id="inputTimerDisplay">00:00</div>
-                                        <button type="button" class="btn-timer-action" id="pauseInputTimerBtn" style="display: none; background: #f59e0b; border-color: #f59e0b; color: #fff;"><i class="fas fa-pause"></i> 暫停</button>
-                                        <button type="button" class="btn-timer-action" id="startInputTimerBtn"><i class="fas fa-play"></i> 開始沉浸</button>
+                                    <div id="inputTimerBox" style="display: none; align-items:center; gap: 8px;">
+                                        <div class="timer-display text-cyan" id="inputTimerDisplay">00:00:00</div>
+                                        <button type="button" class="btn-timer-action" id="inputTimerActionBtn"><i class="fas fa-play"></i></button>
+                                        <button type="button" class="btn-timer-action text-orange" id="inputTimerResetBtn"><i class="fas fa-undo"></i></button>
                                     </div>
                                 </div>
                             </div>
@@ -229,15 +227,6 @@
                                     <div id="outputManualTimeBox">
                                         <input type="time" id="outputDuration" class="form-control-custom" required value="00:30">
                                     </div>
-                                    <div id="outputTimerBox" style="display: none; align-items: center; gap: 10px;">
-                                        <div class="timer-display" id="outputTimerDisplay">00:00</div>
-                                        <button type="button" class="btn-timer-action emerald" id="pauseOutputTimerBtn" style="display: none; background: #f59e0b; border-color: #f59e0b; color: #fff;"><i class="fas fa-pause"></i> 暫停</button>
-                                        <button type="button" class="btn-timer-action emerald" id="startOutputTimerBtn"><i class="fas fa-play"></i> 開始沉浸</button>
-                                    </div>
-                                </div>
-                            </div>
-                            <div class="form-group">
-                                <label class="form-label">討論主題 / 影片對應</label>
                                 <input type="text" id="outputTitle" class="form-control-custom" required placeholder="例如：討論剛剛的 TechLinked 晶片架構">
                             </div>
                             <div class="form-group">
@@ -439,21 +428,40 @@
     <!-- Toast Notification Container -->
     <div id="toastContainer" class="toast-container"></div>
 
-    <!-- Review Vocab Modal -->
+    <!-- Review Vocab Modal (Interactive Selection & Enrichment Support) -->
     <div id="vocabReviewModal" class="custom-modal">
-        <div class="modal-content-wrapper" style="max-width: 700px;">
+        <div class="modal-content-wrapper" style="max-width: 750px;">
             <div class="modal-content-header">
-                <h4 style="color:var(--accent-cyan); margin: 0;"><i class="fas fa-magic"></i> AI 單字萃取確認</h4>
+                <h4 style="color:var(--accent-cyan); margin: 0;"><i class="fas fa-magic"></i> AI 單字萃取與標註確認</h4>
                 <button class="modal-close-btn" onclick="closeVocabReviewModal()">&times;</button>
             </div>
             <div class="modal-content-body" style="padding: 20px;">
-                <p class="text-muted" style="font-size: 13px; margin-bottom: 15px;">請確認以下由 Gemini 萃取的單字，您可以自由修改翻譯或例句。按下確認後將暫存於表單中。</p>
+                <p class="text-muted" style="font-size: 13px; margin-bottom: 12px;">
+                    下方為原文互動區，您可以直接<strong>輕觸單字</strong>或<strong>滑動框選片語</strong>手動標註難詞（琥珀金高亮），或在下方手動加詞。
+                </p>
+
+                <!-- Interactive Text Box -->
+                <div id="interactiveTextBox" class="interactive-text-box mb-3" style="display:none;"></div>
+
+                <!-- Manual Add Input Bar -->
+                <div style="display: flex; gap: 8px; margin-bottom: 15px;">
+                    <input type="text" id="manualAddReviewWordInput" class="form-control-custom" placeholder="鍵入想學的英文單字或片語..." style="flex:1; font-size:13px;">
+                    <button type="button" class="btn-secondary-custom" id="addReviewWordManualBtn" style="white-space:nowrap; padding: 6px 14px; font-size:13px;"><i class="fas fa-plus"></i> 加到清單</button>
+                </div>
+
                 <div id="vocabReviewList" class="vocab-review-list">
                     <!-- Dynamic review items go here -->
                 </div>
             </div>
             <div class="modal-content-footer">
-                <button type="button" class="btn-primary-custom w-100" id="confirmVocabBtn"><i class="fas fa-check"></i> 確認保留</button>
+                <div class="modal-actions-split">
+                    <button type="button" class="btn-secondary-custom" id="aiEnrichBtn" title="針對手動圈選或加入的單字，呼叫 AI 自動補齊繁中釋義與上下文例句">
+                        <i class="fas fa-wand-magic-sparkles"></i> AI補全
+                    </button>
+                    <button type="button" class="btn-primary-custom" id="confirmVocabBtn" title="將已確認的單字存入單字庫，並自動合併累計次數">
+                        <i class="fas fa-check"></i> 確認匯入
+                    </button>
+                </div>
             </div>
         </div>
     </div>
@@ -479,11 +487,16 @@
                 <button class="modal-close-btn" onclick="closeVocabLibraryModal()">&times;</button>
             </div>
             <div class="modal-content-body" style="flex: 1; display: flex; flex-direction: column; overflow: hidden; padding: 20px;">
-                <div style="display: flex; gap: 10px; margin-bottom: 15px;">
-                    <div style="flex: 1; position: relative;">
+                <div style="display: flex; gap: 10px; margin-bottom: 15px; flex-wrap: wrap;">
+                    <div style="flex: 1; position: relative; min-width: 200px;">
                         <i class="fas fa-search" style="position: absolute; left: 12px; top: 12px; color: var(--text-secondary);"></i>
-                        <input type="text" id="vocabSearchInput" class="form-control-custom" placeholder="搜尋英文或中文..." style="width: 100%; padding-left: 35px;">
+                        <input type="text" id="vocabSearchInput" class="form-control-custom" placeholder="搜尋英文、中文或例句..." style="width: 100%; padding-left: 35px;">
                     </div>
+                    <select id="vocabSortSelect" class="form-control-custom" style="width: auto; font-size: 13px;">
+                        <option value="count_desc">🔥 遭遇次數 (高至低)</option>
+                        <option value="alpha_asc">🔤 字母排序 (A-Z)</option>
+                        <option value="date_desc">📅 最新遭遇日期</option>
+                    </select>
                     <button class="btn-primary-custom" id="manualAddVocabLibBtn"><i class="fas fa-plus"></i> 新增單字</button>
                 </div>
                 <div id="fullVocabList" style="flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding-right: 5px;">
