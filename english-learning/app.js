@@ -130,6 +130,7 @@ document.addEventListener("DOMContentLoaded", () => {
     // 已登入 (不自動同步)
     document.getElementById("loginOverlay").classList.add("hidden");
     document.getElementById("logoutBtn").style.display = "block";
+    document.getElementById("changePasswordBtn").style.display = "block";
     initApp(false);
   } else {
     // 未登入
@@ -211,6 +212,7 @@ function setupLoginListeners() {
         // 隱藏登入畫面並啟動系統 (傳入 true 觸發首次同步)
         document.getElementById("loginOverlay").classList.add("hidden");
         document.getElementById("logoutBtn").style.display = "block";
+        document.getElementById("changePasswordBtn").style.display = "block";
         initApp(true);
       } else {
         errorMsg.querySelector("span").innerText = data.message || "登入失敗";
@@ -244,7 +246,30 @@ class AppStore {
       logs = [];
     }
     try {
-      vocab = JSON.parse(localStorage.getItem(VOCAB_KEY)) || [];
+      let rawVocab = JSON.parse(localStorage.getItem(VOCAB_KEY)) || [];
+      // Frontend Data Sanitizer & Hash Map O(1) Deduplication
+      const vocabMap = new Map();
+      rawVocab.forEach(v => {
+        if (!v.word) return;
+        const key = v.word.toLowerCase().trim();
+        
+        // Fix anomalous counts
+        if (v.count !== undefined && v.count > 1000) {
+          v.count = 1;
+        }
+        
+        if (!vocabMap.has(key)) {
+          vocabMap.set(key, v);
+        } else {
+          // Merge logic for duplicates
+          const existing = vocabMap.get(key);
+          if (!existing.definition && v.definition) existing.definition = v.definition;
+          if (!existing.sentence && v.sentence) existing.sentence = v.sentence;
+          if (v.count) existing.count = (existing.count || 1) + v.count;
+          if (v.synced === false) existing.synced = false;
+        }
+      });
+      vocab = Array.from(vocabMap.values());
     } catch (e) {
       console.warn("Failed to parse vocab from localStorage, resetting to empty array.");
       vocab = [];
@@ -300,6 +325,62 @@ function setupEventListeners() {
 
   // Sync settings
   document.getElementById("syncNowBtn").addEventListener("click", syncWithGoogleSheets);
+
+  // Change Password
+  document.getElementById("changePasswordBtn").addEventListener("click", () => {
+    document.getElementById("changePasswordModal").classList.add("show");
+  });
+  window.closeChangePasswordModal = function() {
+    document.getElementById("changePasswordModal").classList.remove("show");
+    document.getElementById("changePasswordErrorMsg").style.display = "none";
+    document.getElementById("changePasswordForm").reset();
+  };
+  document.getElementById("changePasswordForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const oldP = document.getElementById("oldPassword").value;
+    const newP = document.getElementById("newPassword").value;
+    const confP = document.getElementById("confirmNewPassword").value;
+    const errMsg = document.getElementById("changePasswordErrorMsg");
+    
+    if (newP !== confP) {
+      errMsg.innerText = "新密碼與確認密碼不相符";
+      errMsg.style.display = "block";
+      return;
+    }
+    
+    const submitBtn = e.target.querySelector("button[type='submit']");
+    const originalText = submitBtn.innerHTML;
+    submitBtn.disabled = true;
+    submitBtn.innerHTML = `<i class="fas fa-spinner fa-spin"></i> 修改中...`;
+    
+    try {
+      const token = localStorage.getItem(SESSION_KEY);
+      const res = await fetch("/api/change-password", {
+        method: "POST",
+        headers: { 
+          "Content-Type": "application/json",
+          "Authorization": "Bearer " + token
+        },
+        body: JSON.stringify({ oldPassword: oldP, newPassword: newP })
+      });
+      const data = await res.json();
+      
+      if (res.ok && data.status === "success") {
+        showToast("密碼修改成功！", "success");
+        localStorage.setItem(SESSION_KEY, data.token); // update token
+        closeChangePasswordModal();
+      } else {
+        errMsg.innerText = data.message || "修改失敗";
+        errMsg.style.display = "block";
+      }
+    } catch (err) {
+      errMsg.innerText = "伺服器錯誤，請稍後再試";
+      errMsg.style.display = "block";
+    } finally {
+      submitBtn.disabled = false;
+      submitBtn.innerHTML = originalText;
+    }
+  });
 
   // Logout
   document.getElementById("logoutBtn").addEventListener("click", () => {
@@ -1655,6 +1736,65 @@ document.getElementById("confirmVocabBtn").addEventListener("click", () => {
   }
   
   closeVocabReviewModal();
+});
+
+// AI 補全 (Enrichment)
+document.getElementById("enrichVocabBtn")?.addEventListener("click", async () => {
+  const selectedWords = [];
+  pendingAiVocabList.forEach((item, index) => {
+    const checkbox = document.getElementById(`review_check_${index}`);
+    if (checkbox && checkbox.checked) {
+      selectedWords.push({ index, word: item.word });
+    }
+  });
+
+  if (selectedWords.length === 0) {
+    showToast("請至少勾選一個單字以進行 AI 補全", "info");
+    return;
+  }
+
+  const btn = document.getElementById("enrichVocabBtn");
+  const originalHtml = btn.innerHTML;
+  btn.disabled = true;
+  btn.innerHTML = `<i class="fas fa-spinner fa-spin"></i> 補全中...`;
+
+  try {
+    const contextText = document.getElementById("aiVocabInputText")?.value || "";
+    const token = localStorage.getItem(SESSION_KEY);
+    
+    // Process words in parallel or one big request
+    const wordQuery = selectedWords.map(w => w.word).join(", ");
+    const res = await fetch("/api/extract-vocab", {
+      method: "POST",
+      headers: { 
+        "Content-Type": "application/json",
+        "X-Sync-Token": token || ""
+      },
+      body: JSON.stringify({ mode: "enrich", word: wordQuery, context: contextText })
+    });
+
+    if (!res.ok) throw new Error("AI 補全失敗");
+    
+    const data = await res.json();
+    if (data.status === "success" && data.vocab) {
+      data.vocab.forEach(enriched => {
+        // Find the index in our selected list
+        const match = selectedWords.find(w => w.word.toLowerCase() === enriched.word.toLowerCase());
+        if (match) {
+          const idx = match.index;
+          document.getElementById(`review_def_${idx}`).value = `${enriched.pos || ''} ${enriched.chinese || ''}`.trim();
+          const sentInput = document.getElementById(`review_sent_${idx}`);
+          if (sentInput) sentInput.value = enriched.sentence || "";
+        }
+      });
+      showToast("AI 補全完成！", "success");
+    }
+  } catch (err) {
+    showToast("AI 補全發生錯誤：" + err.message, "error");
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = originalHtml;
+  }
 });
 
 window.closeVocabReviewModal = function() {

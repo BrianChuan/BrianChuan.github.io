@@ -49,6 +49,7 @@
             <div class="header-actions" style="display: flex; align-items: center; gap: 15px;">
                 <button id="openVocabLibraryBtn" class="btn-secondary-custom" style="padding: 6px 12px; font-size: 13px; border-color: var(--accent-emerald); color: var(--accent-emerald);"><i class="fas fa-book"></i> 單字庫</button>
                 <button id="syncNowBtn" class="btn-secondary-custom" style="padding: 6px 12px; font-size: 13px;"><i class="fas fa-cloud-upload-alt"></i> 同步</button>
+                <button id="changePasswordBtn" class="btn-secondary-custom" style="display: none; padding: 6px 12px; font-size: 13px; border-color: var(--accent-orange); color: var(--accent-orange);"><i class="fas fa-key"></i> 修改密碼</button>
                 <button id="logoutBtn" class="btn-secondary-custom" style="display: none; padding: 6px 12px; font-size: 13px;"><i class="fas fa-sign-out-alt"></i> 登出</button>
                 <a href="../index.html" class="back-btn"><i class="fas fa-arrow-left"></i> 返回個人主頁</a>
             </div>
@@ -452,8 +453,9 @@
                     <!-- Dynamic review items go here -->
                 </div>
             </div>
-            <div class="modal-content-footer">
-                <button type="button" class="btn-primary-custom w-100" id="confirmVocabBtn"><i class="fas fa-check"></i> 確認保留</button>
+            <div class="modal-content-footer" style="display: flex; gap: 10px;">
+                <button type="button" class="btn-secondary-custom" id="enrichVocabBtn" style="flex: 1; border-color: var(--accent-cyan); color: var(--accent-cyan);"><i class="fas fa-magic"></i> AI補全</button>
+                <button type="button" class="btn-primary-custom" id="confirmVocabBtn" style="flex: 1;"><i class="fas fa-check"></i> 確認匯入</button>
             </div>
         </div>
     </div>
@@ -507,6 +509,37 @@
                 <button type="button" class="btn-secondary-custom" id="customDialogCancelBtn" style="flex: 1;">取消</button>
                 <button type="button" class="btn-primary-custom" id="customDialogConfirmBtn" style="flex: 1;">確定</button>
             </div>
+        </div>
+    </div>
+
+    <!-- Change Password Modal -->
+    <div id="changePasswordModal" class="custom-modal">
+        <div class="modal-content-wrapper" style="max-width: 400px;">
+            <div class="modal-content-header">
+                <h4><i class="fas fa-key text-orange"></i> 修改密碼</h4>
+                <button class="modal-close-btn" onclick="closeChangePasswordModal()">&times;</button>
+            </div>
+            <form id="changePasswordForm">
+                <div class="modal-content-body">
+                    <div class="form-group mb-3">
+                        <label class="form-label" for="oldPassword">舊密碼</label>
+                        <input type="password" id="oldPassword" class="form-control-custom" required>
+                    </div>
+                    <div class="form-group mb-3">
+                        <label class="form-label" for="newPassword">新密碼</label>
+                        <input type="password" id="newPassword" class="form-control-custom" required>
+                    </div>
+                    <div class="form-group mb-3">
+                        <label class="form-label" for="confirmNewPassword">確認新密碼</label>
+                        <input type="password" id="confirmNewPassword" class="form-control-custom" required>
+                    </div>
+                    <div id="changePasswordErrorMsg" class="text-orange" style="display:none; font-size:13px; margin-bottom: 10px;"></div>
+                </div>
+                <div class="modal-content-footer">
+                    <button type="button" class="btn-custom btn-custom-secondary" onclick="closeChangePasswordModal()">取消</button>
+                    <button type="submit" class="btn-custom btn-custom-primary" style="background: var(--accent-orange); border-color: var(--accent-orange);">確認修改</button>
+                </div>
+            </form>
         </div>
     </div>
 

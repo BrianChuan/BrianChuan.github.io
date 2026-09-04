@@ -83,16 +83,24 @@ function getSheetData(ss, sheetName, headers) {
   if (!sheet) {
     sheet = ss.insertSheet(sheetName);
     sheet.appendRow(headers);
-    return { sheet: sheet, rows: [] };
+    return { sheet: sheet, headers: headers, rows: [] };
   }
   var lastRow = sheet.getLastRow();
-  if (lastRow <= 1) {
-    return { sheet: sheet, rows: [] };
+  var lastCol = Math.max(sheet.getLastColumn(), headers.length);
+  
+  var actualHeaders = [];
+  if (lastRow >= 1) {
+    actualHeaders = sheet.getRange(1, 1, 1, lastCol).getValues()[0];
+  } else {
+    sheet.appendRow(headers);
+    actualHeaders = headers;
   }
-  var lastCol = sheet.getLastColumn();
-  var numCols = Math.max(lastCol, headers.length);
-  var values = sheet.getRange(2, 1, lastRow - 1, numCols).getValues();
-  return { sheet: sheet, rows: values };
+  
+  if (lastRow <= 1) {
+    return { sheet: sheet, headers: actualHeaders, rows: [] };
+  }
+  var values = sheet.getRange(2, 1, lastRow - 1, lastCol).getValues();
+  return { sheet: sheet, headers: actualHeaders, rows: values };
 }
 
 function formatDate(dateVal) {
@@ -104,6 +112,7 @@ function formatDate(dateVal) {
     return y + "-" + m + "-" + d;
   }
   var str = dateVal.toString().trim();
+  if (str === "NaN-aN-aN" || str === "1899-12-31" || str.indexOf("NaN") !== -1) return "";
   if (str.length >= 10 && str.charAt(4) === '-' && str.charAt(7) === '-') {
     return str.substring(0, 10);
   }
@@ -121,8 +130,8 @@ function formatDate(dateVal) {
 
 function syncLogsSheet(ss, clientLogs) {
   var sheetName = "學習紀錄 (Logs)";
-  var headers = ["唯一ID", "類型 (Input/Output)", "日期", "時長 (分鐘)", "來源/練習方式", "主題/標題", "是否為疲勞備案 (被動聽讀)", "流暢度自評"];
-  var sheetInfo = getSheetData(ss, sheetName, headers);
+  var targetHeaders = ["唯一ID", "類型 (Input/Output)", "日期", "時長 (分鐘)", "來源/練習方式", "主題/標題", "是否為疲勞備案 (被動聽讀)", "流暢度自評"];
+  var sheetInfo = getSheetData(ss, sheetName, targetHeaders);
   var sheet = sheetInfo.sheet;
   var sheetRows = sheetInfo.rows;
   
@@ -201,7 +210,7 @@ function syncLogsSheet(ss, clientLogs) {
   });
   
   sheet.clear();
-  sheet.appendRow(headers);
+  sheet.appendRow(targetHeaders);
   
   if (mergedLogs.length > 0) {
     var rowsToWrite = [];
@@ -217,56 +226,132 @@ function syncLogsSheet(ss, clientLogs) {
         log.type === "output" ? (log.rating || 3) : "無"
       ]);
     });
-    sheet.getRange(2, 1, rowsToWrite.length, headers.length).setValues(rowsToWrite);
+    sheet.getRange(2, 1, rowsToWrite.length, targetHeaders.length).setValues(rowsToWrite);
   }
   
-  sheet.getRange(1, 1, 1, headers.length).setBackground("#06b6d4").setFontColor("#ffffff").setFontWeight("bold");
+  sheet.getRange(1, 1, 1, targetHeaders.length).setBackground("#06b6d4").setFontColor("#ffffff").setFontWeight("bold");
   sheet.setFrozenRows(1);
-  sheet.autoResizeColumns(1, headers.length);
+  sheet.autoResizeColumns(1, targetHeaders.length);
   
   return mergedLogs;
 }
 
 function syncVocabSheet(ss, clientVocab) {
   var sheetName = "生字庫 (Vocabulary)";
-  var headers = ["英文單字", "中文定義", "加入日期", "字詞來源/上下文", "例句"];
-  var sheetInfo = getSheetData(ss, sheetName, headers);
+  var targetHeaders = ["英文單字", "中文定義", "遭遇次數", "最後遭遇日期", "首次加入日期", "字詞來源/上下文", "歷次例句 (JSON)"];
+  var sheetInfo = getSheetData(ss, sheetName, targetHeaders);
   var sheet = sheetInfo.sheet;
+  var actualHeaders = sheetInfo.headers;
   var sheetRows = sheetInfo.rows;
+  
+  // Header-based index mapping
+  var colMap = {};
+  for (var i = 0; i < actualHeaders.length; i++) {
+    var h = actualHeaders[i] ? actualHeaders[i].toString().trim() : "";
+    colMap[h] = i;
+  }
   
   var sheetMap = {};
   
   sheetRows.forEach(function(row) {
-    var word = row[0] ? row[0].toString().trim() : "";
+    var wordCol = colMap["英文單字"] !== undefined ? colMap["英文單字"] : 0;
+    var word = row[wordCol] ? row[wordCol].toString().trim() : "";
     if (!word) return;
     
     var key = word.toLowerCase();
-    var definition = row[1] ? row[1].toString().trim() : "";
-    var date = row[2] ? formatDate(row[2]) : "";
-    var source = row[3] ? row[3].toString().trim() : "";
-    var sentence = row[4] ? row[4].toString().trim() : "";
     
-    sheetMap[key] = {
-      word: word,
-      definition: definition,
-      date: date,
-      source: source,
-      sentence: sentence,
-      synced: true
-    };
+    var defCol = colMap["中文定義"] !== undefined ? colMap["中文定義"] : 1;
+    var definition = row[defCol] ? row[defCol].toString().trim() : "";
+    
+    var countCol = colMap["遭遇次數"];
+    var count = 1;
+    if (countCol !== undefined && row[countCol]) {
+      var c = Number(row[countCol]);
+      if (!isNaN(c)) count = c;
+    }
+    // Auto-Healer: Fix timestamps parsed as count
+    if (count > 1000) count = 1;
+    
+    var lastDateCol = colMap["最後遭遇日期"];
+    var lastDate = "";
+    if (lastDateCol !== undefined) {
+      lastDate = formatDate(row[lastDateCol]);
+    }
+    
+    var firstDateCol = colMap["首次加入日期"];
+    if (firstDateCol === undefined) firstDateCol = colMap["加入日期"]; // Fallback to old format
+    var firstDate = "";
+    if (firstDateCol !== undefined) {
+      firstDate = formatDate(row[firstDateCol]);
+    }
+    
+    if (!lastDate && firstDate) lastDate = firstDate;
+    if (!firstDate && lastDate) firstDate = lastDate;
+    
+    var sourceCol = colMap["字詞來源/上下文"] !== undefined ? colMap["字詞來源/上下文"] : 3;
+    var source = row[sourceCol] ? row[sourceCol].toString().trim() : "";
+    
+    var sentenceJSONCol = colMap["歷次例句 (JSON)"];
+    var sentences = [];
+    if (sentenceJSONCol !== undefined && row[sentenceJSONCol]) {
+       try {
+         var parsed = JSON.parse(row[sentenceJSONCol]);
+         if (Array.isArray(parsed)) sentences = parsed;
+       } catch(e) {}
+    } else {
+       // Fallback to old 例句 column
+       var sentCol = colMap["例句"] !== undefined ? colMap["例句"] : 4;
+       var singleSentence = row[sentCol] ? row[sentCol].toString().trim() : "";
+       if (singleSentence) sentences.push(singleSentence);
+    }
+    
+    if (sheetMap[key]) {
+      // Merge duplicates in sheet
+      sheetMap[key].count += count;
+      sentences.forEach(function(s) {
+        if (sheetMap[key].sentences.indexOf(s) === -1) sheetMap[key].sentences.push(s);
+      });
+      if (lastDate && lastDate > sheetMap[key].lastDate) sheetMap[key].lastDate = lastDate;
+      if (firstDate && firstDate < sheetMap[key].firstDate) sheetMap[key].firstDate = firstDate;
+    } else {
+      sheetMap[key] = {
+        word: word,
+        definition: definition,
+        count: count,
+        lastDate: lastDate,
+        firstDate: firstDate,
+        source: source,
+        sentences: sentences,
+        synced: true
+      };
+    }
   });
   
   var mergedVocab = [];
   
   clientVocab.forEach(function(clientV) {
     var key = clientV.word.toString().trim().toLowerCase();
+    
+    // Auto-healer for client data as well
+    if (clientV.count > 1000) clientV.count = 1;
+    clientV.lastDate = formatDate(clientV.lastDate);
+    clientV.firstDate = formatDate(clientV.firstDate) || clientV.lastDate || clientV.date || formatDate(new Date());
+    if (!clientV.lastDate) clientV.lastDate = clientV.firstDate;
+    if (!clientV.sentences) clientV.sentences = clientV.sentence ? [clientV.sentence] : [];
+    
     if (sheetMap[key]) {
+      // Merge sheet and client
+      sheetMap[key].count = Math.max(sheetMap[key].count, clientV.count);
+      clientV.sentences.forEach(function(s) {
+        if (sheetMap[key].sentences.indexOf(s) === -1) sheetMap[key].sentences.push(s);
+      });
+      if (clientV.lastDate > sheetMap[key].lastDate) sheetMap[key].lastDate = clientV.lastDate;
+      if (clientV.firstDate < sheetMap[key].firstDate) sheetMap[key].firstDate = clientV.firstDate;
+      
       mergedVocab.push(sheetMap[key]);
       delete sheetMap[key];
     } else {
-      if (clientV.synced) {
-        // Was previously synced, meaning deleted from sheet. Discard it.
-      } else {
+      if (!clientV.synced) {
         mergedVocab.push(clientV);
       }
     }
@@ -281,7 +366,7 @@ function syncVocabSheet(ss, clientVocab) {
   });
   
   sheet.clear();
-  sheet.appendRow(headers);
+  sheet.appendRow(targetHeaders);
   
   if (mergedVocab.length > 0) {
     var rowsToWrite = [];
@@ -289,17 +374,19 @@ function syncVocabSheet(ss, clientVocab) {
       rowsToWrite.push([
         v.word,
         v.definition || "",
-        v.date || "",
+        v.count || 1,
+        v.lastDate || "",
+        v.firstDate || "",
         v.source || "",
-        v.sentence || ""
+        JSON.stringify(v.sentences || [])
       ]);
     });
-    sheet.getRange(2, 1, rowsToWrite.length, headers.length).setValues(rowsToWrite);
+    sheet.getRange(2, 1, rowsToWrite.length, targetHeaders.length).setValues(rowsToWrite);
   }
   
-  sheet.getRange(1, 1, 1, headers.length).setBackground("#10b981").setFontColor("#ffffff").setFontWeight("bold");
+  sheet.getRange(1, 1, 1, targetHeaders.length).setBackground("#10b981").setFontColor("#ffffff").setFontWeight("bold");
   sheet.setFrozenRows(1);
-  sheet.autoResizeColumns(1, headers.length);
+  sheet.autoResizeColumns(1, targetHeaders.length);
   
   return mergedVocab;
 }

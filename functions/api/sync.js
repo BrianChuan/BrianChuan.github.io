@@ -9,21 +9,7 @@ export async function onRequestPost(context) {
   try {
     // 1. 讀取與驗證前端傳送的授權 Token
     const clientToken = request.headers.get("X-Sync-Token");
-    const validUsername = env.APP_USERNAME;
-    const validPassword = env.APP_PASSWORD;
-
-    if (!validUsername || !validPassword) {
-      return new Response(JSON.stringify({
-        status: "error",
-        message: "請先至 Cloudflare 設定 APP_USERNAME 與 APP_PASSWORD 環境變數"
-      }), {
-        status: 500,
-        headers: { "Content-Type": "application/json" },
-      });
-    }
-
-    const expectedToken = btoa(`${validUsername}:${validPassword}`);
-    if (!clientToken || clientToken !== expectedToken) {
+    if (!clientToken) {
        return new Response(JSON.stringify({
          status: "error",
          message: "未授權的存取，請先登入 (Unauthorized)"
@@ -33,21 +19,75 @@ export async function onRequestPost(context) {
        });
     }
 
-    // 2. 讀取前端傳送的 payload
-    const bodyText = await request.text();
+    let decodedUser, decodedPass;
+    try {
+      const decoded = atob(clientToken);
+      [decodedUser, decodedPass] = decoded.split(":");
+    } catch (e) {
+      return new Response(JSON.stringify({
+        status: "error",
+        message: "無效的 Token 格式"
+      }), {
+        status: 401,
+        headers: { "Content-Type": "application/json" },
+      });
+    }
 
-    // 3. 讀取儲存在 Cloudflare Pages 的 Google Apps Script 網址 (Environment Variable)
-    const googleScriptUrl = env.GOOGLE_SCRIPT_URL; 
-    
+    let validUser = false;
+    let googleScriptUrl = env.GOOGLE_SCRIPT_URL; // Fallback
+
+    // 優先使用 D1 進行驗證並取得個人專屬 google_script_url
+    if (env.DB) {
+      const { results } = await env.DB.prepare(
+        "SELECT password_hash, password_plain, google_script_url FROM users WHERE username = ?"
+      ).bind(decodedUser).all();
+
+      if (results.length > 0) {
+        const user = results[0];
+        
+        if (user.password_hash) {
+          const hashBuffer = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(decodedPass));
+          const hashHex = Array.from(new Uint8Array(hashBuffer)).map(b => b.toString(16).padStart(2, "0")).join("");
+          if (hashHex === user.password_hash) validUser = true;
+        } else if (user.password_plain) {
+          if (decodedPass === user.password_plain) validUser = true;
+        }
+
+        if (validUser && user.google_script_url) {
+          googleScriptUrl = user.google_script_url;
+        }
+      }
+    }
+
+    // 向下相容環境變數驗證
+    if (!validUser && env.APP_USERNAME && env.APP_PASSWORD) {
+      if (decodedUser === env.APP_USERNAME && decodedPass === env.APP_PASSWORD) {
+        validUser = true;
+      }
+    }
+
+    if (!validUser) {
+      return new Response(JSON.stringify({
+        status: "error",
+        message: "未授權的存取或 Token 已失效 (Unauthorized)"
+      }), {
+        status: 401,
+        headers: { "Content-Type": "application/json" },
+      });
+    }
+
     if (!googleScriptUrl) {
       return new Response(JSON.stringify({
         status: "error",
-        message: "Cloudflare Pages 缺少 GOOGLE_SCRIPT_URL 環境變數設定。"
+        message: "無法取得使用者的 Google Apps Script 網址設定"
       }), {
         status: 500,
         headers: { "Content-Type": "application/json" },
       });
     }
+
+    // 2. 讀取前端傳送的 payload
+    const bodyText = await request.text();
 
     // 3. 以後端伺服器身份向 Google Apps Script 發送請求 (避開瀏覽器 CORS 阻擋)
     const response = await fetch(googleScriptUrl, {
