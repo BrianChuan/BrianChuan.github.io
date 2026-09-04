@@ -27,9 +27,10 @@
                     <label class="form-label" for="loginUsername">帳號</label>
                     <input type="text" id="loginUsername" class="form-control-custom" required placeholder="APP_USERNAME">
                 </div>
-                <div class="input-group mb-4">
+                <div class="input-group mb-4" style="position: relative;">
                     <label class="form-label" for="loginPassword">密碼</label>
-                    <input type="password" id="loginPassword" class="form-control-custom" required placeholder="APP_PASSWORD">
+                    <input type="password" id="loginPassword" class="form-control-custom" required placeholder="APP_PASSWORD" style="padding-right: 40px;">
+                    <i class="fas fa-eye text-secondary" style="position: absolute; right: 15px; bottom: 12px; cursor: pointer; z-index: 10;" onclick="togglePasswordVisibility('loginPassword', this)"></i>
                 </div>
                 <button type="submit" class="btn-primary-custom w-100" id="loginSubmitBtn" style="font-size: 16px; padding: 12px;">
                     <i class="fas fa-sign-in-alt"></i> 登入系統
@@ -521,17 +522,20 @@
             </div>
             <form id="changePasswordForm">
                 <div class="modal-content-body">
-                    <div class="form-group mb-3">
+                    <div class="form-group mb-3" style="position: relative;">
                         <label class="form-label" for="oldPassword">舊密碼</label>
-                        <input type="password" id="oldPassword" class="form-control-custom" required>
+                        <input type="password" id="oldPassword" class="form-control-custom" required style="padding-right: 40px;">
+                        <i class="fas fa-eye text-secondary" style="position: absolute; right: 15px; bottom: 12px; cursor: pointer; z-index: 10;" onclick="togglePasswordVisibility('oldPassword', this)"></i>
                     </div>
-                    <div class="form-group mb-3">
+                    <div class="form-group mb-3" style="position: relative;">
                         <label class="form-label" for="newPassword">新密碼</label>
-                        <input type="password" id="newPassword" class="form-control-custom" required>
+                        <input type="password" id="newPassword" class="form-control-custom" required style="padding-right: 40px;">
+                        <i class="fas fa-eye text-secondary" style="position: absolute; right: 15px; bottom: 12px; cursor: pointer; z-index: 10;" onclick="togglePasswordVisibility('newPassword', this)"></i>
                     </div>
-                    <div class="form-group mb-3">
+                    <div class="form-group mb-3" style="position: relative;">
                         <label class="form-label" for="confirmNewPassword">確認新密碼</label>
-                        <input type="password" id="confirmNewPassword" class="form-control-custom" required>
+                        <input type="password" id="confirmNewPassword" class="form-control-custom" required style="padding-right: 40px;">
+                        <i class="fas fa-eye text-secondary" style="position: absolute; right: 15px; bottom: 12px; cursor: pointer; z-index: 10;" onclick="togglePasswordVisibility('confirmNewPassword', this)"></i>
                     </div>
                     <div id="changePasswordErrorMsg" class="text-orange" style="display:none; font-size:13px; margin-bottom: 10px;"></div>
                 </div>

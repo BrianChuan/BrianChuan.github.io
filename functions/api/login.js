@@ -16,7 +16,7 @@ export async function onRequestPost(context) {
     // 優先使用 D1 資料庫進行驗證
     if (env.DB) {
       const { results } = await env.DB.prepare(
-        "SELECT id, password_hash, password_plain, google_script_url FROM users WHERE username = ?"
+        "SELECT id, password_hash, google_script_url FROM users WHERE username = ?"
       ).bind(username).all();
 
       if (results.length > 0) {
@@ -27,10 +27,6 @@ export async function onRequestPost(context) {
           const hashBuffer = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(password));
           const hashHex = Array.from(new Uint8Array(hashBuffer)).map(b => b.toString(16).padStart(2, "0")).join("");
           if (hashHex === user.password_hash) {
-            validUser = true;
-          }
-        } else if (user.password_plain) {
-          if (password === user.password_plain) {
             validUser = true;
           }
         }

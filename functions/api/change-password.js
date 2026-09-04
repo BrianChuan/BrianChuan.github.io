@@ -44,7 +44,7 @@ export async function onRequestPost(context) {
 
     // 1. 驗證使用者與舊密碼
     const { results } = await env.DB.prepare(
-      "SELECT id, password_hash, password_plain FROM users WHERE username = ?"
+      "SELECT id, password_hash FROM users WHERE username = ?"
     ).bind(decodedUser).all();
 
     if (results.length === 0) {
@@ -63,10 +63,6 @@ export async function onRequestPost(context) {
       if (oldHashHex === user.password_hash) {
         isOldPasswordValid = true;
       }
-    } else if (user.password_plain) {
-      if (oldPassword === user.password_plain) {
-        isOldPasswordValid = true;
-      }
     }
 
     // 檢查舊密碼是否也等於原本 token 裡的 decodedPass，確保授權一致性
@@ -82,7 +78,7 @@ export async function onRequestPost(context) {
 
     // 3. 更新資料庫
     await env.DB.prepare(
-      "UPDATE users SET password_hash = ?, password_plain = NULL WHERE id = ?"
+      "UPDATE users SET password_hash = ? WHERE id = ?"
     ).bind(newHashHex, user.id).run();
 
     // 簽發新 Token

@@ -39,7 +39,7 @@ export async function onRequestPost(context) {
     // 優先使用 D1 進行驗證並取得個人專屬 google_script_url
     if (env.DB) {
       const { results } = await env.DB.prepare(
-        "SELECT password_hash, password_plain, google_script_url FROM users WHERE username = ?"
+        "SELECT password_hash, google_script_url FROM users WHERE username = ?"
       ).bind(decodedUser).all();
 
       if (results.length > 0) {
@@ -49,8 +49,6 @@ export async function onRequestPost(context) {
           const hashBuffer = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(decodedPass));
           const hashHex = Array.from(new Uint8Array(hashBuffer)).map(b => b.toString(16).padStart(2, "0")).join("");
           if (hashHex === user.password_hash) validUser = true;
-        } else if (user.password_plain) {
-          if (decodedPass === user.password_plain) validUser = true;
         }
 
         if (validUser && user.google_script_url) {

@@ -149,6 +149,20 @@ function initApp(isFirstLogin = false) {
   }
 }
 
+// 切換密碼顯示狀態
+window.togglePasswordVisibility = function(inputId, iconElement) {
+  const input = document.getElementById(inputId);
+  if (input.type === "password") {
+    input.type = "text";
+    iconElement.classList.remove("fa-eye");
+    iconElement.classList.add("fa-eye-slash");
+  } else {
+    input.type = "password";
+    iconElement.classList.remove("fa-eye-slash");
+    iconElement.classList.add("fa-eye");
+  }
+};
+
 /* ==========================================================================
    Toast Notification System
    ========================================================================== */
@@ -1205,7 +1219,6 @@ async function syncWithGoogleSheets() {
     }
   } catch (error) {
     console.error("Sync Error:", error);
-    syncStatus.innerHTML = `<i class="fas fa-exclamation-triangle text-orange"></i> 同步失敗`;
     showToast(`雲端同步失敗！錯誤原因：${error.message}`, "error");
   } finally {
     if (syncBtn) {
