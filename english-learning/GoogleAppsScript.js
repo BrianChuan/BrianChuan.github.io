@@ -112,7 +112,7 @@ function formatDate(dateVal) {
     return y + "-" + m + "-" + d;
   }
   var str = dateVal.toString().trim();
-  if (str === "NaN-aN-aN" || str === "1899-12-31" || str.indexOf("NaN") !== -1) return "";
+  if (str === "NaN-aN-aN" || str === "1899-12-31" || str === "1970-01-01" || str.indexOf("NaN") !== -1 || str.indexOf("GMT") !== -1) return "";
   if (str.length >= 10 && str.charAt(4) === '-' && str.charAt(7) === '-') {
     return str.substring(0, 10);
   }
@@ -296,7 +296,19 @@ function syncVocabSheet(ss, clientVocab) {
     if (sentenceJSONCol !== undefined && row[sentenceJSONCol]) {
        try {
          var parsed = JSON.parse(row[sentenceJSONCol]);
-         if (Array.isArray(parsed)) sentences = parsed;
+         if (Array.isArray(parsed)) {
+           parsed.forEach(function(s) {
+             var str = "";
+             if (typeof s === 'object' && s !== null) {
+               str = s.text || "";
+             } else {
+               str = s;
+             }
+             if (str && str.indexOf("NaN") === -1 && str.indexOf("1899-12-31") === -1 && str.indexOf("GMT") === -1) {
+               sentences.push(str);
+             }
+           });
+         }
        } catch(e) {}
     } else {
        // Fallback to old 例句 column

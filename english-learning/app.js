@@ -267,6 +267,16 @@ class AppStore {
         if (!v.word) return;
         const key = v.word.toLowerCase().trim();
         
+        // Auto-Heal dates
+        if (v.date === "NaN-aN-aN" || v.date === "1899-12-31" || (v.date && v.date.indexOf("GMT") !== -1) || (v.date && v.date.indexOf("NaN") !== -1)) v.date = "";
+        if (v.firstDate === "NaN-aN-aN" || v.firstDate === "1899-12-31" || (v.firstDate && v.firstDate.indexOf("GMT") !== -1) || (v.firstDate && v.firstDate.indexOf("NaN") !== -1)) v.firstDate = "";
+        if (v.lastDate === "NaN-aN-aN" || v.lastDate === "1899-12-31" || (v.lastDate && v.lastDate.indexOf("GMT") !== -1) || (v.lastDate && v.lastDate.indexOf("NaN") !== -1)) v.lastDate = "";
+        
+        // Auto-Heal sentence arrays
+        if (Array.isArray(v.sentences)) {
+          v.sentences = v.sentences.map(s => typeof s === 'object' && s !== null ? s.text : s).filter(s => s && s.indexOf("NaN") === -1 && s.indexOf("GMT") === -1 && s.indexOf("1899") === -1);
+        }
+
         // Fix anomalous counts
         if (v.count !== undefined && v.count > 1000) {
           v.count = 1;
