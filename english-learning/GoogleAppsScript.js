@@ -1,5 +1,5 @@
 /**
- * Google Apps Script - 英文沉浸式學習紀錄器 後端同步服務 (v2.0 支援防重累計與歷史例句)
+ * Google Apps Script - 英文沉浸式學習紀錄器 後端同步服務
  * 
  * 部署指南：
  * 1. 在您的 Google 雲端硬碟建立一個新的「Google 試算表」(Spreadsheet)。
@@ -9,15 +9,16 @@
  * 5. 點擊右上角「部署」->「新增部署」。
  * 6. 部署設定：
  *    - 類型：選取「網頁應用程式」(Web App)。
- *    - 說明：英文學習紀錄同步 API v2
+ *    - 說明：英文學習紀錄同步 API
  *    - 執行身分：選取「我」(您的 Google 帳號)。
- *    - 誰有權限存取：選取「任何人」(Anyone)。
+ *    - 誰有權限存取：選取「任何人」(Anyone) — **這點非常重要，否則網頁前端將無權存取**。
  * 7. 點擊「部署」並授權存取權限。
- * 8. 將產生的 Web App 網址設定於 Cloudflare D1 資料庫使用者的 google_script_url 中。
+ * 8. 部署成功後，複製畫面上顯示的「網頁應用程式 URL」並貼回您的英文紀錄網站設定面板中。
  */
 
 function doPost(e) {
   try {
+    // 解決 CORS 跨網域預檢問題
     var jsonString = e.postData.contents;
     var data = JSON.parse(jsonString);
     
@@ -53,7 +54,7 @@ function doPost(e) {
     // 1. 同步「學習紀錄 (Logs)」
     var mergedLogs = syncLogsSheet(ss, data.logs || []);
     
-    // 2. 同步「生字庫 (Vocabulary)」(含自動去重合併與遭遇次數)
+    // 2. 同步「生字庫 (Vocabulary)」
     var mergedVocab = syncVocabSheet(ss, data.vocab || []);
     
     // 3. 同步「里程碑 (Checkpoints)」
@@ -145,6 +146,7 @@ function syncLogsSheet(ss, clientLogs) {
     var passive = (passiveStr === "是" || passiveStr === "true");
     var rating = ratingStr && ratingStr !== "無" ? Number(ratingStr) : 3;
     
+    // If ID is empty (user manually entered in sheet), generate a sheet ID
     if (!id) {
       id = (type === "input" ? "in" : "out") + "-sheet-" + new Date().getTime() + "_" + Math.floor(Math.random() * 1000);
     }
@@ -174,19 +176,26 @@ function syncLogsSheet(ss, clientLogs) {
   clientLogs.forEach(function(clientLog) {
     var id = clientLog.id;
     if (sheetMap[id]) {
+      // Exist in both: sheet version wins (allows sheet edits to propagate to client)
       mergedLogs.push(sheetMap[id]);
       delete sheetMap[id];
     } else {
-      if (!clientLog.synced) {
+      // Not in sheet:
+      if (clientLog.synced) {
+        // Was previously synced, meaning it was deleted from sheet. Discard it.
+      } else {
+        // New log on client: keep and sync to sheet
         mergedLogs.push(clientLog);
       }
     }
   });
   
+  // Remaining in sheetMap were manually added to sheet
   for (var id in sheetMap) {
     mergedLogs.push(sheetMap[id]);
   }
   
+  // Sort merged logs by date ascending
   mergedLogs.sort(function(a, b) {
     return a.date.localeCompare(b.date) || a.id.localeCompare(b.id);
   });
@@ -220,115 +229,44 @@ function syncLogsSheet(ss, clientLogs) {
 
 function syncVocabSheet(ss, clientVocab) {
   var sheetName = "生字庫 (Vocabulary)";
-  var headers = ["英文單字", "中文定義", "遭遇次數", "最新遭遇日期", "首次遭遇日期", "字詞來源/上下文", "歷史例句清單"];
+  var headers = ["英文單字", "中文定義", "加入日期", "字詞來源/上下文", "例句"];
   var sheetInfo = getSheetData(ss, sheetName, headers);
   var sheet = sheetInfo.sheet;
   var sheetRows = sheetInfo.rows;
   
   var sheetMap = {};
   
-  // 檢查既有試算表是否為舊版 5 欄結構
   sheetRows.forEach(function(row) {
     var word = row[0] ? row[0].toString().trim() : "";
     if (!word) return;
     
     var key = word.toLowerCase();
     var definition = row[1] ? row[1].toString().trim() : "";
+    var date = row[2] ? formatDate(row[2]) : "";
+    var source = row[3] ? row[3].toString().trim() : "";
+    var sentence = row[4] ? row[4].toString().trim() : "";
     
-    var count = 1;
-    var lastDate = "";
-    var firstDate = "";
-    var source = "";
-    var sentences = [];
-    
-    if (row.length >= 7 && !isNaN(Number(row[2])) && Number(row[2]) > 0) {
-      // 新版 7 欄格式
-      count = Number(row[2]) || 1;
-      lastDate = formatDate(row[3]);
-      firstDate = formatDate(row[4]) || lastDate;
-      source = row[5] ? row[5].toString().trim() : "";
-      var sText = row[6] ? row[6].toString().trim() : "";
-      if (sText) {
-        sText.split("\n").forEach(function(line) {
-          if (line.trim()) sentences.push({ text: line.trim(), source: source, date: lastDate });
-        });
-      }
-    } else {
-      // 舊版 5 欄格式相容 ["英文單字", "中文定義", "加入日期", "字詞來源/上下文", "例句"]
-      lastDate = formatDate(row[2]);
-      firstDate = lastDate;
-      source = row[3] ? row[3].toString().trim() : "";
-      var sentenceStr = row[4] ? row[4].toString().trim() : "";
-      if (sentenceStr) {
-        sentences.push({ text: sentenceStr, source: source, date: lastDate });
-      }
-    }
-    
-    if (sheetMap[key]) {
-      // 自動去重合併舊資料中重複的單字
-      sheetMap[key].count += count;
-      if (lastDate && (!sheetMap[key].lastDate || lastDate > sheetMap[key].lastDate)) {
-        sheetMap[key].lastDate = lastDate;
-      }
-      if (firstDate && (!sheetMap[key].firstDate || firstDate < sheetMap[key].firstDate)) {
-        sheetMap[key].firstDate = firstDate;
-      }
-      if (!sheetMap[key].definition && definition) {
-        sheetMap[key].definition = definition;
-      }
-      // 合併例句
-      sentences.forEach(function(s) {
-        var exists = sheetMap[key].sentences.some(function(item) { return item.text === s.text; });
-        if (!exists) sheetMap[key].sentences.push(s);
-      });
-    } else {
-      sheetMap[key] = {
-        word: word,
-        definition: definition,
-        count: count,
-        lastDate: lastDate,
-        firstDate: firstDate,
-        source: source,
-        sentences: sentences,
-        synced: true
-      };
-    }
+    sheetMap[key] = {
+      word: word,
+      definition: definition,
+      date: date,
+      source: source,
+      sentence: sentence,
+      synced: true
+    };
   });
   
   var mergedVocab = [];
   
   clientVocab.forEach(function(clientV) {
     var key = clientV.word.toString().trim().toLowerCase();
-    var clientSentences = clientV.sentences || [];
-    if (clientSentences.length === 0 && clientV.sentence) {
-      clientSentences = [{ text: clientV.sentence, source: clientV.source || "", date: clientV.date || "" }];
-    }
-    
     if (sheetMap[key]) {
-      var sItem = sheetMap[key];
-      // 合併次數
-      var finalCount = Math.max(sItem.count, clientV.count || 1);
-      // 合併例句
-      clientSentences.forEach(function(cs) {
-        var exists = sItem.sentences.some(function(is) { return is.text === cs.text; });
-        if (!exists) sItem.sentences.push(cs);
-      });
-      
-      sItem.count = finalCount;
-      sItem.definition = clientV.definition || sItem.definition;
-      sItem.lastDate = clientV.lastDate || clientV.date || sItem.lastDate;
-      sItem.firstDate = sItem.firstDate || clientV.firstDate || sItem.lastDate;
-      sItem.synced = true;
-      
-      mergedVocab.push(sItem);
+      mergedVocab.push(sheetMap[key]);
       delete sheetMap[key];
     } else {
-      if (!clientV.synced) {
-        clientV.count = clientV.count || 1;
-        clientV.sentences = clientSentences;
-        clientV.lastDate = clientV.lastDate || clientV.date || formatDate(new Date());
-        clientV.firstDate = clientV.firstDate || clientV.lastDate;
-        clientV.synced = true;
+      if (clientV.synced) {
+        // Was previously synced, meaning deleted from sheet. Discard it.
+      } else {
         mergedVocab.push(clientV);
       }
     }
@@ -338,7 +276,6 @@ function syncVocabSheet(ss, clientVocab) {
     mergedVocab.push(sheetMap[key]);
   }
   
-  // 依單字字母排序
   mergedVocab.sort(function(a, b) {
     return a.word.localeCompare(b.word);
   });
@@ -349,24 +286,12 @@ function syncVocabSheet(ss, clientVocab) {
   if (mergedVocab.length > 0) {
     var rowsToWrite = [];
     mergedVocab.forEach(function(v) {
-      var sFormatted = "";
-      if (v.sentences && v.sentences.length > 0) {
-        sFormatted = v.sentences.map(function(s) {
-          var prefix = s.date ? "[" + s.date + "] " : "";
-          return prefix + s.text;
-        }).join("\n");
-      } else if (v.sentence) {
-        sFormatted = v.sentence;
-      }
-      
       rowsToWrite.push([
         v.word,
         v.definition || "",
-        v.count || 1,
-        v.lastDate || v.date || "",
-        v.firstDate || v.date || "",
+        v.date || "",
         v.source || "",
-        sFormatted
+        v.sentence || ""
       ]);
     });
     sheet.getRange(2, 1, rowsToWrite.length, headers.length).setValues(rowsToWrite);
@@ -417,7 +342,9 @@ function syncCheckpointsSheet(ss, clientCheckpoints) {
       mergedCheckpoints.push(sheetMap[id]);
       delete sheetMap[id];
     } else {
-      if (!clientCp.synced) {
+      if (clientCp.synced) {
+        // deleted from sheet
+      } else {
         mergedCheckpoints.push(clientCp);
       }
     }
