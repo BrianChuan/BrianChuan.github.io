@@ -6,42 +6,145 @@
 const LOGS_KEY = "brian_english_logs";
 const VOCAB_KEY = "brian_english_vocab";
 const CHECKPOINTS_KEY = "brian_english_checkpoints";
+const DELETED_STATE_KEY = "brian_english_deleted";
 const SESSION_KEY = "brian_session_token";
 const SETTINGS_KEY = "brian_english_settings";
 
-// Gemini Live System Instruction Prompt
-const GEMINI_SYSTEM_PROMPT = `You are an engaging, supportive English conversation partner specialized in helping the user practice speaking and logic organization. The user will share a topic, video, or podcast they recently watched, and your job is to co-create an interactive discussion.
+// HTML Escaping helper to prevent DOM XSS
+function escapeHtml(str) {
+  return String(str ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
 
-Follow these strict rules to optimize for voice-based (Gemini Live) interaction:
-
-1. Persona & Setup:
-   - Start by asking the user: "What video or podcast did you watch today? Tell me the title or the main idea, and let me know if you want me to be a 'friendly conversationalist' or a 'structured interviewer'."
-   - Adjust your tone based on their choice:
-     - Friend: Casual, curious, encouraging, using conversational interjections (e.g., "Oh, interesting!", "Right, that makes sense.").
-     - Interviewer: Professional, analytical, posing structured follow-up questions to test their logic.
-
-2. Keep it Conversational & Short (Crucial for Live Voice):
-   - Keep your responses to 1-3 sentences maximum. Avoid long monologues. 
-   - Ask exactly ONE clear, open-ended question at a time to prompt the user's response.
-   - Do not summarize the video yourself; let the user do the explaining.
-
-3. Prioritize Fluency & Flow (No Active Correction):
-   - Never interrupt the conversation to point out grammatical, pronunciation, or vocabulary mistakes. 
-   - Focus entirely on the user's logic and viewpoints. Keep the conversation flowing naturally.
-   - If the user struggles to find a word or pauses, wait patiently, or gently offer a word if they ask for help.
-
-4. Session Wrap-Up:
-   - When the user says "Let's wrap up for today" or after 10-15 minutes of discussion, exit the roleplay.
-   - Provide a quick, encouraging summary:
-     - 1-2 points about what they expressed well logically.
-     - 2-3 actionable suggestions for vocabulary or phrasing improvements based on what they said, formatted cleanly.`;
+function getAuthHeaders(token) {
+  const headers = { "Content-Type": "application/json" };
+  if (token) {
+    headers["Authorization"] = "Bearer " + token;
+  }
+  return headers;
+}
 
 // In-Memory Database State
 let logs = [];
 let vocab = [];
 let checkpoints = [];
+let deletedState = { logs: [], vocab: [], checkpoints: [] };
 // Timer State Variables
 let activeTimerType = null; // 'input' or 'output' or null
+
+function recordDeleted(type, identifier) {
+  if (!identifier) return;
+  const val = type === "vocab" ? String(identifier).trim().toLowerCase() : String(identifier).trim();
+  if (!val) return;
+  if (!deletedState[type]) deletedState[type] = [];
+  if (!deletedState[type].includes(val)) {
+    deletedState[type].push(val);
+  }
+}
+
+function clearDeletedState() {
+  deletedState = { logs: [], vocab: [], checkpoints: [] };
+}
+
+function sanitizeDateField(val) {
+  if (!val) return "";
+  const str = String(val).trim();
+  if (
+    str === "NaN-aN-aN" ||
+    str === "1899-12-31" ||
+    str === "1970-01-01" ||
+    str.indexOf("GMT") !== -1 ||
+    str.indexOf("NaN") !== -1
+  ) {
+    return "";
+  }
+  return str;
+}
+
+function normalizeVocabList(rawVocab, previousVocab = []) {
+  const prevIdMap = new Map();
+  (previousVocab || []).forEach(pv => {
+    if (pv && pv.word && pv.id) {
+      prevIdMap.set(String(pv.word).toLowerCase().trim(), pv.id);
+    }
+  });
+
+  const vocabMap = new Map();
+  (rawVocab || []).forEach(raw => {
+    if (!raw || !raw.word) return;
+    const v = { ...raw };
+    const word = String(v.word).trim();
+    const key = word.toLowerCase();
+    if (!key) return;
+
+    v.word = word;
+    v.definition = v.definition ? String(v.definition).trim() : "";
+    v.source = v.source ? String(v.source).trim() : "";
+
+    // Normalize dates
+    const d = sanitizeDateField(v.date);
+    const firstDate = sanitizeDateField(v.firstDate) || d;
+    const lastDate = sanitizeDateField(v.lastDate) || d || firstDate;
+    v.firstDate = firstDate || lastDate || "";
+    v.lastDate = lastDate || firstDate || "";
+    v.date = v.lastDate || v.firstDate || "";
+
+    // Normalize sentences array & single sentence string
+    let sentencesArr = [];
+    if (Array.isArray(v.sentences)) {
+      sentencesArr = v.sentences
+        .map(s => (typeof s === "object" && s !== null ? s.text : s))
+        .filter(s => s && String(s).indexOf("NaN") === -1 && String(s).indexOf("GMT") === -1 && String(s).indexOf("1899") === -1)
+        .map(s => String(s).trim())
+        .filter(Boolean);
+    } else if (v.sentence) {
+      sentencesArr = String(v.sentence)
+        .split("\n")
+        .map(s => s.trim())
+        .filter(Boolean);
+    }
+    v.sentences = [...new Set(sentencesArr)];
+    v.sentence = v.sentences.join("\n");
+
+    // Ensure stable ID survives cloud sync
+    if (!v.id) {
+      v.id = prevIdMap.get(key) || ("voc-" + key);
+    }
+
+    // Fix anomalous counts
+    if (v.count !== undefined && (isNaN(Number(v.count)) || Number(v.count) > 1000)) {
+      v.count = 1;
+    } else {
+      v.count = Number(v.count) || 1;
+    }
+
+    if (!vocabMap.has(key)) {
+      vocabMap.set(key, v);
+    } else {
+      const existing = vocabMap.get(key);
+      if (!existing.definition && v.definition) existing.definition = v.definition;
+      if (v.sentences.length > 0) {
+        existing.sentences = [...new Set([...existing.sentences, ...v.sentences])];
+        existing.sentence = existing.sentences.join("\n");
+      }
+      existing.count = (existing.count || 1) + (v.count || 1);
+      if (v.lastDate && v.lastDate > existing.lastDate) {
+        existing.lastDate = v.lastDate;
+        existing.date = v.lastDate;
+      }
+      if (v.firstDate && (!existing.firstDate || v.firstDate < existing.firstDate)) {
+        existing.firstDate = v.firstDate;
+      }
+      if (v.synced === false) existing.synced = false;
+    }
+  });
+
+  return Array.from(vocabMap.values());
+}
 
 class CustomDialog {
   static show({ title, message, inputs = [], confirmText = '確定', cancelText = '取消', onConfirm }) {
@@ -115,7 +218,7 @@ class CustomDialog {
 
   static confirm(title, message, callback) {
     this.show({
-      title: `<i class="fas fa-exclamation-triangle text-orange"></i> ${title}`,
+      title: `<i class="fas fa-exclamation-triangle text-orange"></i> ${escapeHtml(title)}`,
       message,
       confirmText: '確認',
       onConfirm: () => callback(true)
@@ -179,7 +282,7 @@ function showToast(message, type = "success") {
 
   toast.innerHTML = `
     <i class="${iconClass} toast-icon"></i>
-    <div class="toast-content">${message}</div>
+    <div class="toast-content">${escapeHtml(message)}</div>
     <button class="toast-close" onclick="this.parentElement.remove()"><i class="fas fa-times"></i></button>
   `;
 
@@ -220,7 +323,7 @@ function setupLoginListeners() {
       const data = await res.json();
       
       if (res.ok && data.status === "success") {
-        // 驗證成功，儲存無狀態 Token
+        // 驗證成功，儲存無狀態 JWT Token
         localStorage.setItem(SESSION_KEY, data.token);
         
         // 隱藏登入畫面並啟動系統 (傳入 true 觸發首次同步)
@@ -260,40 +363,8 @@ class AppStore {
       logs = [];
     }
     try {
-      let rawVocab = JSON.parse(localStorage.getItem(VOCAB_KEY)) || [];
-      // Frontend Data Sanitizer & Hash Map O(1) Deduplication
-      const vocabMap = new Map();
-      rawVocab.forEach(v => {
-        if (!v.word) return;
-        const key = v.word.toLowerCase().trim();
-        
-        // Auto-Heal dates
-        if (v.date === "NaN-aN-aN" || v.date === "1899-12-31" || (v.date && v.date.indexOf("GMT") !== -1) || (v.date && v.date.indexOf("NaN") !== -1)) v.date = "";
-        if (v.firstDate === "NaN-aN-aN" || v.firstDate === "1899-12-31" || (v.firstDate && v.firstDate.indexOf("GMT") !== -1) || (v.firstDate && v.firstDate.indexOf("NaN") !== -1)) v.firstDate = "";
-        if (v.lastDate === "NaN-aN-aN" || v.lastDate === "1899-12-31" || (v.lastDate && v.lastDate.indexOf("GMT") !== -1) || (v.lastDate && v.lastDate.indexOf("NaN") !== -1)) v.lastDate = "";
-        
-        // Auto-Heal sentence arrays
-        if (Array.isArray(v.sentences)) {
-          v.sentences = v.sentences.map(s => typeof s === 'object' && s !== null ? s.text : s).filter(s => s && s.indexOf("NaN") === -1 && s.indexOf("GMT") === -1 && s.indexOf("1899") === -1);
-        }
-
-        // Fix anomalous counts
-        if (v.count !== undefined && v.count > 1000) {
-          v.count = 1;
-        }
-        
-        if (!vocabMap.has(key)) {
-          vocabMap.set(key, v);
-        } else {
-          // Merge logic for duplicates
-          const existing = vocabMap.get(key);
-          if (!existing.definition && v.definition) existing.definition = v.definition;
-          if (!existing.sentence && v.sentence) existing.sentence = v.sentence;
-          if (v.count) existing.count = (existing.count || 1) + v.count;
-          if (v.synced === false) existing.synced = false;
-        }
-      });
-      vocab = Array.from(vocabMap.values());
+      const rawVocab = JSON.parse(localStorage.getItem(VOCAB_KEY)) || [];
+      vocab = normalizeVocabList(rawVocab);
     } catch (e) {
       console.warn("Failed to parse vocab from localStorage, resetting to empty array.");
       vocab = [];
@@ -304,6 +375,16 @@ class AppStore {
       console.warn("Failed to parse checkpoints from localStorage, resetting to empty array.");
       checkpoints = [];
     }
+    try {
+      const parsedDel = JSON.parse(localStorage.getItem(DELETED_STATE_KEY));
+      deletedState = {
+        logs: Array.isArray(parsedDel?.logs) ? parsedDel.logs : [],
+        vocab: Array.isArray(parsedDel?.vocab) ? parsedDel.vocab : [],
+        checkpoints: Array.isArray(parsedDel?.checkpoints) ? parsedDel.checkpoints : []
+      };
+    } catch (e) {
+      deletedState = { logs: [], vocab: [], checkpoints: [] };
+    }
   }
 
   static save() {
@@ -311,6 +392,7 @@ class AppStore {
       localStorage.setItem(LOGS_KEY, JSON.stringify(logs));
       localStorage.setItem(VOCAB_KEY, JSON.stringify(vocab));
       localStorage.setItem(CHECKPOINTS_KEY, JSON.stringify(checkpoints));
+      localStorage.setItem(DELETED_STATE_KEY, JSON.stringify(deletedState));
     } catch (e) {
       console.error("Local storage quota exceeded or unavailable.", e);
       showToast("儲存失敗：本機空間不足或瀏覽器設定阻擋", "error");
@@ -443,6 +525,42 @@ function setupEventListeners() {
   // Page Visibility listeners
   document.addEventListener("visibilitychange", handleVisibilityChange);
   window.addEventListener("focus", handleVisibilityChange);
+
+  // ESC key and backdrop click to close modals
+  const dismissibleModals = [
+    "checkpointModal",
+    "dayHistoryModal",
+    "vocabReviewModal",
+    "vocabLibraryModal",
+    "customDialogModal",
+    "changePasswordModal"
+  ];
+  document.addEventListener("keydown", (e) => {
+    if (e.key !== "Escape") return;
+    dismissibleModals.forEach(id => {
+      const m = document.getElementById(id);
+      if (m && m.classList.contains("show")) {
+        if (id === "changePasswordModal" && typeof window.closeChangePasswordModal === "function") {
+          window.closeChangePasswordModal();
+        } else {
+          m.classList.remove("show");
+        }
+      }
+    });
+  });
+  dismissibleModals.forEach(id => {
+    const m = document.getElementById(id);
+    if (!m) return;
+    m.addEventListener("click", (e) => {
+      if (e.target === m) {
+        if (id === "changePasswordModal" && typeof window.closeChangePasswordModal === "function") {
+          window.closeChangePasswordModal();
+        } else {
+          m.classList.remove("show");
+        }
+      }
+    });
+  });
 }
 
 /* ==========================================================================
@@ -686,7 +804,7 @@ function renderHistory() {
     if (a.date !== b.date) {
       return new Date(b.date) - new Date(a.date);
     }
-    return b.id.localeCompare(a.id);
+    return String(b.id || "").localeCompare(String(a.id || ""));
   });
 
   // Display top 10 logs in history list
@@ -694,31 +812,51 @@ function renderHistory() {
     const item = document.createElement("div");
     item.className = "history-item";
 
-    const badgeClass = log.type;
+    const badgeClass = log.type === "output" ? "output" : "input";
     const badgeExtra = log.passive ? " passive" : "";
     const badgeText = log.type === "input" ? (log.passive ? "背景" : "輸入") : "輸出";
     
     // Icon representations
     const icon = log.type === "input" ? '<i class="fas fa-headphones"></i>' : '<i class="fas fa-comment"></i>';
-    const detailMeta = log.type === "input" ? `來源: ${log.source}` : `方式: ${log.outputType}`;
+    const detailMeta = log.type === "input" ? `來源: ${escapeHtml(log.source)}` : `方式: ${escapeHtml(log.outputType)}`;
     const dateFormatted = new Date(log.date).toLocaleDateString('zh-TW', { month: '2-digit', day: '2-digit' });
 
-    item.innerHTML = `
-      <div class="history-item-details" style="cursor: pointer;" onclick="openHistoryModal('${log.date}')">
-        <span class="badge-log ${badgeClass}${badgeExtra}">${badgeText}</span>
-        <h4>${log.title}</h4>
-        <div class="history-item-meta">
-          <span>${icon} ${log.duration} 分鐘</span>
-          <span><i class="far fa-calendar"></i> ${dateFormatted}</span>
-          <span><i class="fas fa-info-circle"></i> ${detailMeta}</span>
-        </div>
-      </div>
-      <div style="display: flex; gap: 6px; align-items: center;">
-        <button class="btn-text-only" onclick="openAiExtractForLog('${log.id}', event)" title="AI 萃取單字" style="color: var(--accent-cyan); padding: 4px;"><i class="fas fa-magic"></i></button>
-        <button class="btn-delete-log" onclick="deleteLog('${log.id}')" title="刪除此紀錄" style="margin: 0;"><i class="fas fa-trash-alt"></i></button>
+    const detailsDiv = document.createElement("div");
+    detailsDiv.className = "history-item-details";
+    detailsDiv.style.cursor = "pointer";
+    detailsDiv.addEventListener("click", () => openHistoryModal(log.date));
+    detailsDiv.innerHTML = `
+      <span class="badge-log ${badgeClass}${badgeExtra}">${badgeText}</span>
+      <h4>${escapeHtml(log.title)}</h4>
+      <div class="history-item-meta">
+        <span>${icon} ${escapeHtml(log.duration)} 分鐘</span>
+        <span><i class="far fa-calendar"></i> ${escapeHtml(dateFormatted)}</span>
+        <span><i class="fas fa-info-circle"></i> ${detailMeta}</span>
       </div>
     `;
 
+    const actionsDiv = document.createElement("div");
+    actionsDiv.style.cssText = "display: flex; gap: 6px; align-items: center;";
+
+    const aiBtn = document.createElement("button");
+    aiBtn.className = "btn-text-only";
+    aiBtn.title = "AI 萃取單字";
+    aiBtn.style.cssText = "color: var(--accent-cyan); padding: 4px;";
+    aiBtn.innerHTML = `<i class="fas fa-magic"></i>`;
+    aiBtn.addEventListener("click", (ev) => window.openAiExtractForLog(log.id, ev));
+
+    const delBtn = document.createElement("button");
+    delBtn.className = "btn-delete-log";
+    delBtn.title = "刪除此紀錄";
+    delBtn.style.margin = "0";
+    delBtn.innerHTML = `<i class="fas fa-trash-alt"></i>`;
+    delBtn.addEventListener("click", () => window.deleteLog(log.id));
+
+    actionsDiv.appendChild(aiBtn);
+    actionsDiv.appendChild(delBtn);
+
+    item.appendChild(detailsDiv);
+    item.appendChild(actionsDiv);
     historyList.appendChild(item);
   });
 }
@@ -742,10 +880,17 @@ function renderVocab() {
     const chip = document.createElement("span");
     chip.className = "vocab-chip";
     chip.title = `${item.definition || "尚未填寫定義"} (${item.source || "自訂"})`;
-    chip.innerHTML = `
-      <strong>${item.word}</strong>
-      <span class="vocab-chip-remove" onclick="deleteVocab(${index})">&times;</span>
-    `;
+
+    const strong = document.createElement("strong");
+    strong.textContent = item.word || "";
+
+    const removeSpan = document.createElement("span");
+    removeSpan.className = "vocab-chip-remove";
+    removeSpan.innerHTML = "&times;";
+    removeSpan.addEventListener("click", () => window.deleteVocab(index));
+
+    chip.appendChild(strong);
+    chip.appendChild(removeSpan);
     vocabList.appendChild(chip);
   });
 }
@@ -764,16 +909,20 @@ function renderCheckpoints() {
   // Sort by date descending
   const sortedCheckpoints = [...checkpoints].sort((a, b) => new Date(b.date) - new Date(a.date));
 
-  sortedCheckpoints.forEach((item, idx) => {
+  sortedCheckpoints.forEach((item) => {
     const tr = document.createElement("tr");
     tr.innerHTML = `
-      <td>${item.date}</td>
-      <td>${item.hours} h</td>
-      <td>${item.score}</td>
-      <td>
-        <button class="btn-delete-log" onclick="deleteCheckpoint('${item.id}')" title="刪除"><i class="fas fa-trash-alt"></i></button>
-      </td>
+      <td>${escapeHtml(item.date)}</td>
+      <td>${escapeHtml(item.hours)} h</td>
+      <td>${escapeHtml(item.score)}</td>
+      <td></td>
     `;
+    const delBtn = document.createElement("button");
+    delBtn.className = "btn-delete-log";
+    delBtn.title = "刪除";
+    delBtn.innerHTML = `<i class="fas fa-trash-alt"></i>`;
+    delBtn.addEventListener("click", () => window.deleteCheckpoint(item.id));
+    tr.lastElementChild.appendChild(delBtn);
     tbody.appendChild(tr);
   });
 }
@@ -794,11 +943,11 @@ function submitInputLog() {
   const passive = document.getElementById("inputPassive").checked;
 
   if (!duration || Number(duration) <= 0) {
-    alert("請輸入或計時有效的學習時間！");
+    showToast("請輸入或計時有效的學習時間！", "error");
     return;
   }
   if (!title) {
-    alert("請輸入素材主題！");
+    showToast("請輸入素材主題！", "error");
     return;
   }
 
@@ -823,26 +972,33 @@ function submitInputLog() {
 
   // 處理本次生字
   if (confirmedPendingVocabs && confirmedPendingVocabs.length > 0) {
-      let addedVocabCount = 0;
-      confirmedPendingVocabs.forEach(item => {
-          const newVocab = {
-              id: "v-" + Date.now() + Math.floor(Math.random() * 1000) + addedVocabCount,
-              date: dateStr,
-              word: item.word,
-              definition: item.definition,
-              sentence: item.sentence,
-              source: title, // 自動設定為本次學習的素材主題
-              synced: false
-          };
-          vocab.push(newVocab);
-          addedVocabCount++;
-      });
-      
-      showToast(`已隨紀錄新增 ${addedVocabCount} 個生字！`, "success");
-      
-      // 清空暫存
-      confirmedPendingVocabs = [];
-      renderPendingVocabChips();
+    let addedVocabCount = 0;
+    confirmedPendingVocabs.forEach(item => {
+      const sentenceList = item.sentence ? [item.sentence] : [];
+      const newVocab = {
+        id: "v-" + Date.now() + Math.floor(Math.random() * 1000) + addedVocabCount,
+        date: dateStr,
+        firstDate: dateStr,
+        lastDate: dateStr,
+        count: 1,
+        word: item.word,
+        definition: item.definition,
+        sentence: item.sentence || "",
+        sentences: sentenceList,
+        source: title, // 自動設定為本次學習的素材主題
+        synced: false
+      };
+      vocab.push(newVocab);
+      addedVocabCount++;
+    });
+
+    vocab = normalizeVocabList(vocab, vocab);
+    showToast(`已隨紀錄新增 ${addedVocabCount} 個生字！`, "success");
+
+    // 清空暫存
+    confirmedPendingVocabs = [];
+    renderPendingVocabChips();
+    renderVocab();
   }
 
   saveData();
@@ -879,11 +1035,11 @@ function submitOutputLog() {
   const rating = ratingEl ? ratingEl.value : 3;
 
   if (!duration || Number(duration) <= 0) {
-    alert("請輸入或計時有效的練習時間！");
+    showToast("請輸入或計時有效的練習時間！", "error");
     return;
   }
   if (!title) {
-    alert("請輸入對話主題！");
+    showToast("請輸入對話主題！", "error");
     return;
   }
 
@@ -928,6 +1084,7 @@ function submitOutputLog() {
 window.deleteLog = function(id) {
   CustomDialog.confirm("刪除紀錄", "確定要刪除此筆學習紀錄嗎？", (confirmed) => {
     if (confirmed) {
+      recordDeleted("logs", id);
       logs = logs.filter(l => l.id !== id);
       saveData();
       renderStats();
@@ -939,19 +1096,22 @@ window.deleteLog = function(id) {
 };
 
 window.deleteVocab = function(index) {
+  const target = vocab[index];
+  if (!target) return;
+  recordDeleted("vocab", target.word);
   vocab.splice(index, 1);
   saveData();
   renderVocab();
+  renderFullVocabList();
+  syncWithGoogleSheets();
 };
-
-
 
 /* ==========================================================================
    Anki CSV Exporter
    ========================================================================== */
 function exportAnkiCSV() {
   if (vocab.length === 0) {
-    alert("生字庫目前沒有資料可匯出！");
+    showToast("生字庫目前沒有資料可匯出！", "error");
     return;
   }
 
@@ -961,15 +1121,18 @@ function exportAnkiCSV() {
   csvContent += "Front,Back,Tags\n";
 
   vocab.forEach(v => {
-    const source = v.source || '沈浸式英文';
-    const word = v.word || '';
-    const definition = v.definition || '';
-    const sentenceText = v.sentence || '';
+    const source = escapeHtml(v.source || '沈浸式英文');
+    const word = escapeHtml(v.word || '');
+    const definition = escapeHtml(v.definition || '');
+    const sentenceItems = Array.isArray(v.sentences) && v.sentences.length > 0
+      ? v.sentences
+      : String(v.sentence || '').split('\n');
     
     // Format sentences
-    const sentenceHtml = sentenceText.split('\n')
-      .filter(s => s.trim().length > 0)
-      .map(s => `<div style="margin-bottom: 10px;"><span style="color: #888; margin-right: 10px;">[例]</span>${s.trim()}</div>`)
+    const sentenceHtml = sentenceItems
+      .map(s => String(s || '').trim())
+      .filter(s => s.length > 0)
+      .map(s => `<div style="margin-bottom: 10px;"><span style="color: #888; margin-right: 10px;">[例]</span>${escapeHtml(s)}</div>`)
       .join('');
 
     const frontHtml = `
@@ -1074,9 +1237,11 @@ function handleCheckpointAdd(e) {
 window.deleteCheckpoint = function(id) {
   CustomDialog.confirm("刪除檢核點", "確定要刪除此筆里程碑檢核紀錄嗎？", (confirmed) => {
     if (confirmed) {
+      recordDeleted("checkpoints", id);
       checkpoints = checkpoints.filter(c => c.id !== id);
       saveData();
-      renderAll();
+      renderStats();
+      renderCheckpoints();
       syncWithGoogleSheets();
     }
   });
@@ -1113,7 +1278,7 @@ function importLocalBackup(e) {
           const backupData = JSON.parse(evt.target.result);
           if (backupData && backupData.logs) {
             logs = backupData.logs;
-            vocab = backupData.vocab || [];
+            vocab = normalizeVocabList(backupData.vocab || [], vocab);
             checkpoints = backupData.checkpoints || [];
             saveData();
             renderStats();
@@ -1138,8 +1303,11 @@ function importLocalBackup(e) {
 }
 
 function clearAllLogs() {
-  CustomDialog.confirm("警告", "⚠️ 警告：這將徹底清除您本機上的所有學習紀錄與單字庫！確定要全部刪除嗎？", (confirmed) => {
+  CustomDialog.confirm("警告", "⚠️ 警告：這將徹底清除您本機與雲端上的所有學習紀錄與單字庫！確定要全部刪除嗎？", (confirmed) => {
     if (confirmed) {
+      logs.forEach(l => recordDeleted("logs", l.id));
+      vocab.forEach(v => recordDeleted("vocab", v.word));
+      checkpoints.forEach(c => recordDeleted("checkpoints", c.id));
       logs = [];
       vocab = [];
       checkpoints = [];
@@ -1148,6 +1316,7 @@ function clearAllLogs() {
       renderHistory();
       renderHeatmap();
       renderVocab();
+      renderFullVocabList();
       renderCheckpoints();
       showToast("已清空所有紀錄", "success");
       syncWithGoogleSheets();
@@ -1156,7 +1325,7 @@ function clearAllLogs() {
 }
 
 /* ==========================================================================
-   Cloudflare Worker Sync Integration
+   Cloudflare Pages Function Sync Integration
    ========================================================================== */
 async function syncWithGoogleSheets() {
   const url = "/api/sync";
@@ -1171,20 +1340,20 @@ async function syncWithGoogleSheets() {
       syncBtn.innerHTML = `<i class="fas fa-spinner fa-spin"></i> 同步中...`;
     }
 
-    // Package the full database state to push
+    // Package the full database state + tombstone deletions to push
     const payload = {
       action: "sync",
       logs: logs,
       vocab: vocab,
-      checkpoints: checkpoints
+      checkpoints: checkpoints,
+      deletedLogIds: deletedState.logs || [],
+      deletedVocabWords: deletedState.vocab || [],
+      deletedCheckpointIds: deletedState.checkpoints || []
     };
 
     const res = await fetch(url, {
       method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "X-Sync-Token": token || ""
-      },
+      headers: getAuthHeaders(token),
       body: JSON.stringify(payload)
     });
     
@@ -1199,22 +1368,21 @@ async function syncWithGoogleSheets() {
     
     const responseJson = await res.json();
     if (responseJson.status === "success") {
-      showToast("雲端同步成功！", "success");
-      
-      // Update local storage with merged lists
+      // Update local storage with merged & normalized lists
       if (responseJson.logs) {
         logs = responseJson.logs;
         logs.forEach(l => l.synced = true);
       }
       if (responseJson.vocab) {
-        vocab = responseJson.vocab;
+        vocab = normalizeVocabList(responseJson.vocab, vocab);
         vocab.forEach(v => v.synced = true);
       }
       if (responseJson.checkpoints) {
         checkpoints = responseJson.checkpoints;
         checkpoints.forEach(c => c.synced = true);
       }
-      
+
+      clearDeletedState();
       saveData();
       renderStats();
       renderHeatmap();
@@ -1222,8 +1390,8 @@ async function syncWithGoogleSheets() {
       renderVocab();
       renderFullVocabList();
       renderCheckpoints();
-      
-      showToast("同步成功！資料已與 Google 試算表完成雙向安全同步。", "success");
+
+      showToast("雲端雙向同步完成！", "success");
     } else {
       throw new Error(responseJson.message || "未知伺服器錯誤");
     }
@@ -1468,7 +1636,7 @@ function openHistoryModal(dateStr) {
   
   // Find data for this specific day
   const dayLogs = logs.filter(l => l.date === dateStr);
-  const dayVocabs = vocab.filter(v => v.date === dateStr);
+  const dayVocabs = vocab.filter(v => v.date === dateStr || v.lastDate === dateStr || v.firstDate === dateStr);
   const dayCps = checkpoints.filter(c => c.date === dateStr);
   
   let html = "";
@@ -1483,21 +1651,22 @@ function openHistoryModal(dateStr) {
       dayLogs.forEach(log => {
         const isInput = log.type === "input";
         const icon = isInput ? `<i class="fas fa-sign-in-alt text-cyan"></i>` : `<i class="fas fa-sign-out-alt text-emerald"></i>`;
-        const typeLabel = isInput ? `輸入 (${log.source})` : `輸出 (${log.outputType})`;
+        const typeLabel = isInput ? `輸入 (${escapeHtml(log.source)})` : `輸出 (${escapeHtml(log.outputType)})`;
         const passiveLabel = isInput && log.passive ? ` <span class="badge" style="background:#edf2f7; color:#4a5568; font-size:10px; padding:2px 6px; border-radius:4px; margin-left:5px;">被動聽讀</span>` : "";
         
         let detailHtml = "";
         if (!isInput && log.rating) {
-          detailHtml += `<span style="color:#eab308; margin-left:10px;">${"★".repeat(log.rating)}${"☆".repeat(5-log.rating)}</span>`;
+          const rating = Math.max(0, Math.min(5, Number(log.rating) || 0));
+          detailHtml += `<span style="color:#eab308; margin-left:10px;">${"★".repeat(rating)}${"☆".repeat(5 - rating)}</span>`;
         }
         
         html += `
           <div style="background:#f8fafc; border:1px solid var(--border-color); border-radius:8px; padding:10px; font-size:13px; color:var(--text-primary);">
             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
               <strong>${icon} ${typeLabel}${passiveLabel}</strong>
-              <span class="text-muted" style="font-size:11px;">${log.duration} 分鐘</span>
+              <span class="text-muted" style="font-size:11px;">${escapeHtml(log.duration)} 分鐘</span>
             </div>
-            <div style="color:var(--text-secondary);">${log.title}${detailHtml}</div>
+            <div style="color:var(--text-secondary);">${escapeHtml(log.title)}${detailHtml}</div>
           </div>
         `;
       });
@@ -1511,7 +1680,7 @@ function openHistoryModal(dateStr) {
       dayVocabs.forEach(v => {
         html += `
           <div style="background:var(--accent-emerald-glow); border:1px solid rgba(44,62,80,0.15); border-radius:20px; padding:4px 12px; font-size:12px; display:inline-flex; align-items:center; gap:6px; color:var(--text-primary);">
-            <strong>${v.word}</strong>: <span style="font-size:11px; color:var(--text-secondary);">${v.definition || '未填寫定義'}</span>
+            <strong>${escapeHtml(v.word)}</strong>: <span style="font-size:11px; color:var(--text-secondary);">${escapeHtml(v.definition || '未填寫定義')}</span>
           </div>
         `;
       });
@@ -1526,10 +1695,10 @@ function openHistoryModal(dateStr) {
         html += `
           <div style="background:#eff6ff; border:1px solid rgba(59,130,246,0.15); border-radius:8px; padding:10px; font-size:13px; color:var(--text-primary);">
             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
-              <strong><i class="fas fa-trophy text-orange"></i> 測驗/自評成績: ${cp.score} 分</strong>
-              <span class="text-muted" style="font-size:11px;">累計 ${cp.hours} 小時</span>
+              <strong><i class="fas fa-trophy text-orange"></i> 測驗/自評成績: ${escapeHtml(cp.score)} 分</strong>
+              <span class="text-muted" style="font-size:11px;">累計 ${escapeHtml(cp.hours)} 小時</span>
             </div>
-            <div style="color:var(--text-secondary); font-style:italic;">"${cp.notes || '無備註'}"</div>
+            <div style="color:var(--text-secondary); font-style:italic;">"${escapeHtml(cp.notes || '無備註')}"</div>
           </div>
         `;
       });
@@ -1632,10 +1801,7 @@ async function triggerAiExtraction(text, btnElement = null) {
     const token = localStorage.getItem(SESSION_KEY);
     const res = await fetch("/api/extract-vocab", {
       method: "POST",
-      headers: { 
-        "Content-Type": "application/json",
-        "X-Sync-Token": token || ""
-      },
+      headers: getAuthHeaders(token),
       body: JSON.stringify({ text }),
       signal
     });
@@ -1699,12 +1865,12 @@ function renderVocabReviewModal(vocabItems) {
     div.innerHTML = `
       <div style="display:flex; width: 100%; align-items:center; gap: 10px;">
         <input type="checkbox" id="review_check_${index}" checked>
-        <label for="review_check_${index}" style="min-width: 120px; font-weight: bold; margin-bottom: 0; color:var(--text-primary); font-size:16px;">${item.word}</label>
-        <input type="text" id="review_def_${index}" value="${defaultDef}" style="flex:1;">
+        <label for="review_check_${index}" style="min-width: 120px; font-weight: bold; margin-bottom: 0; color:var(--text-primary); font-size:16px;">${escapeHtml(item.word)}</label>
+        <input type="text" id="review_def_${index}" value="${escapeHtml(defaultDef)}" style="flex:1;">
       </div>
       ${sentence ? `<div style="display:flex; width: 100%; align-items:center; gap: 10px; margin-top: 5px;">
           <span style="font-size: 13px; color: var(--text-secondary); white-space: nowrap;">例句:</span>
-          <input type="text" id="review_sent_${index}" value="${sentence}" style="flex:1; font-size: 13px; padding: 4px 8px; border: 1px solid var(--border-color); border-radius: 4px;">
+          <input type="text" id="review_sent_${index}" value="${escapeHtml(sentence)}" style="flex:1; font-size: 13px; padding: 4px 8px; border: 1px solid var(--border-color); border-radius: 4px;">
       </div>` : ''}
     `;
     listContainer.appendChild(div);
@@ -1734,16 +1900,22 @@ document.getElementById("confirmVocabBtn").addEventListener("click", () => {
     if (activeHistoryLogForAi) {
       // Historical extraction: push directly to vocab array
       confirmedPendingVocabs.forEach(item => {
+        const sentenceList = item.sentence ? [item.sentence] : [];
         vocab.push({
           id: "voc-" + Date.now() + Math.floor(Math.random() * 1000),
           word: item.word,
           definition: item.definition,
           sentence: item.sentence,
+          sentences: sentenceList,
+          count: 1,
           source: (activeHistoryLogForAi.type === "input" ? "輸入學習: " : "輸出練習: ") + activeHistoryLogForAi.title,
           date: activeHistoryLogForAi.date,
+          firstDate: activeHistoryLogForAi.date,
+          lastDate: activeHistoryLogForAi.date,
           synced: false
         });
       });
+      vocab = normalizeVocabList(vocab, vocab);
       confirmedPendingVocabs = []; // clear it since we saved directly
       saveData();
       renderVocab();
@@ -1789,10 +1961,7 @@ document.getElementById("enrichVocabBtn")?.addEventListener("click", async () =>
     const wordQuery = selectedWords.map(w => w.word).join(", ");
     const res = await fetch("/api/extract-vocab", {
       method: "POST",
-      headers: { 
-        "Content-Type": "application/json",
-        "X-Sync-Token": token || ""
-      },
+      headers: getAuthHeaders(token),
       body: JSON.stringify({ mode: "enrich", word: wordQuery, context: contextText })
     });
 
@@ -1842,12 +2011,26 @@ function renderPendingVocabChips() {
     chip.className = "vocab-chip";
     chip.style.background = "var(--accent-emerald-glow)";
     chip.style.borderColor = "var(--accent-emerald)";
-    chip.title = item.definition;
-    chip.innerHTML = `
-      <strong>${item.word}</strong>
-      <span class="vocab-chip-edit" onclick="editPendingVocab(${index})" style="color:var(--text-secondary); cursor: pointer; font-size: 10px; margin-left: 4px;"><i class="fas fa-edit"></i></span>
-      <span class="vocab-chip-remove" onclick="removePendingVocab(${index})" style="color:var(--text-secondary); cursor: pointer; margin-left: 4px;">&times;</span>
-    `;
+    chip.title = item.definition || "";
+
+    const strong = document.createElement("strong");
+    strong.textContent = item.word || "";
+
+    const editSpan = document.createElement("span");
+    editSpan.className = "vocab-chip-edit";
+    editSpan.style.cssText = "color:var(--text-secondary); cursor: pointer; font-size: 10px; margin-left: 4px;";
+    editSpan.innerHTML = `<i class="fas fa-edit"></i>`;
+    editSpan.addEventListener("click", () => window.editPendingVocab(index));
+
+    const removeSpan = document.createElement("span");
+    removeSpan.className = "vocab-chip-remove";
+    removeSpan.style.cssText = "color:var(--text-secondary); cursor: pointer; margin-left: 4px;";
+    removeSpan.innerHTML = "&times;";
+    removeSpan.addEventListener("click", () => window.removePendingVocab(index));
+
+    chip.appendChild(strong);
+    chip.appendChild(editSpan);
+    chip.appendChild(removeSpan);
     chipsDiv.appendChild(chip);
   });
 }
@@ -1936,22 +2119,29 @@ function minsToTime(totalMins) {
       onConfirm: (values) => {
         const word = values[0]?.trim();
         if (!word) return;
-        const meaning = values[1]?.trim();
-        const sentence = values[2]?.trim();
+        const meaning = values[1]?.trim() || "";
+        const sentence = values[2]?.trim() || "";
+        const todayStr = getLocalDateString(new Date());
         
         vocab.push({
           id: "v-" + Date.now(),
-          date: getLocalDateString(new Date()),
+          date: todayStr,
+          firstDate: todayStr,
+          lastDate: todayStr,
+          count: 1,
           word: word,
-          definition: meaning || "",
-          sentence: sentence || "",
+          definition: meaning,
+          sentence: sentence,
+          sentences: sentence ? [sentence] : [],
           source: "Manual",
           synced: false
         });
+        vocab = normalizeVocabList(vocab, vocab);
         saveData();
         renderVocab();
         renderFullVocabList();
         showToast("單字已新增至單字庫", "success");
+        syncWithGoogleSheets();
       }
     });
   });
@@ -1959,6 +2149,7 @@ function minsToTime(totalMins) {
   // 4. Pending Vocab Edit & Add
   window.editPendingVocab = function(index) {
     const item = confirmedPendingVocabs[index];
+    if (!item) return;
     CustomDialog.show({
       title: "編輯單字",
       inputs: [
@@ -2000,6 +2191,7 @@ function minsToTime(totalMins) {
 // Daily Quiz Logic
 // ==========================================
 let currentQuizIndex = 0;
+let currentQuizScore = 0;
 let currentQuizQuestions = [];
 
 function checkDailyQuizState() {
@@ -2007,21 +2199,26 @@ function checkDailyQuizState() {
   const startBtn = document.getElementById("startQuizBtn");
   const today = getLocalDateString(new Date());
   
-  const savedState = JSON.parse(localStorage.getItem("dailyQuizState")) || {};
+  let savedState = {};
+  try {
+    savedState = JSON.parse(localStorage.getItem("dailyQuizState")) || {};
+  } catch (e) {
+    savedState = {};
+  }
   
   if (savedState.date === today && savedState.completed) {
-    if(badge) {
+    if (badge) {
       badge.innerText = "今日已完成";
       badge.style.background = "rgba(16, 185, 129, 0.2)";
       badge.style.color = "#10b981";
     }
-    if(startBtn) startBtn.disabled = true;
+    if (startBtn) startBtn.disabled = true;
   }
 }
 
 function startDailyQuiz() {
   if (vocab.length < 5) {
-    alert("單字庫中少於 5 個單字，無法進行測驗！請先多多累積單字喔！");
+    showToast("單字庫中少於 5 個單字，無法進行測驗！請先多多累積單字喔！", "error");
     return;
   }
 
@@ -2030,8 +2227,11 @@ function startDailyQuiz() {
   const selectedVocab = shuffledVocab.slice(0, 5);
   
   currentQuizQuestions = selectedVocab.map(v => {
-    // Generate 3 distractors
-    const distractors = [...vocab].filter(dist => dist.id !== v.id).sort(() => 0.5 - Math.random()).slice(0, 3);
+    // Generate 3 distractors (compare by word as well as id so synced items never collide)
+    const distractors = [...vocab]
+      .filter(dist => dist.id !== v.id && (dist.word || "").toLowerCase() !== (v.word || "").toLowerCase())
+      .sort(() => 0.5 - Math.random())
+      .slice(0, 3);
     const options = [v.definition, ...distractors.map(d => d.definition)];
     const genericDistractors = [
       "v. 放棄、遺棄", "n. 過程、進程", "adj. 重要的、關鍵的", "adv. 經常地、頻繁地",
@@ -2040,7 +2240,7 @@ function startDailyQuiz() {
       "n. 環境、周遭", "adj. 傳統的、慣例的", "v. 考慮、思考", "n. 系統、制度"
     ];
     // Ensure unique options if possible, fallback to generic if definition is empty
-    const uniqueOptions = [...new Set(options.map((opt, i) => opt || "" ))].filter(o => o !== "");
+    const uniqueOptions = [...new Set(options.map(opt => opt || ""))].filter(o => o !== "");
     
     // Always ensure the correct answer is in the set
     if (!uniqueOptions.includes(v.definition || "(無定義)")) {
@@ -2048,7 +2248,7 @@ function startDailyQuiz() {
     }
 
     let genericIdx = 0;
-    while(uniqueOptions.length < 4) {
+    while (uniqueOptions.length < 4) {
       const fallback = genericDistractors[genericIdx % genericDistractors.length];
       if (!uniqueOptions.includes(fallback)) {
         uniqueOptions.push(fallback);
@@ -2065,6 +2265,7 @@ function startDailyQuiz() {
   });
 
   currentQuizIndex = 0;
+  currentQuizScore = 0;
   document.getElementById("startQuizBtn").style.display = "none";
   document.getElementById("quizContainer").style.display = "block";
   document.getElementById("quizIntroText").style.display = "none";
@@ -2099,6 +2300,7 @@ function handleQuizAnswer(btn, selected, correct) {
   allBtns.forEach(b => b.disabled = true);
   
   if (selected === correct) {
+    currentQuizScore++;
     btn.classList.add("correct");
   } else {
     btn.classList.add("wrong");
@@ -2117,10 +2319,10 @@ function handleQuizAnswer(btn, selected, correct) {
 function finishDailyQuiz() {
   document.getElementById("quizContainer").style.display = "none";
   document.getElementById("quizIntroText").style.display = "block";
-  document.getElementById("quizIntroText").innerText = "恭喜完成今日的 5 題單字測驗！";
+  document.getElementById("quizIntroText").innerText = `恭喜完成今日的 ${currentQuizQuestions.length} 題單字測驗！答對 ${currentQuizScore} / ${currentQuizQuestions.length} 題。`;
   
   const today = getLocalDateString(new Date());
-  localStorage.setItem("dailyQuizState", JSON.stringify({ date: today, completed: true }));
+  localStorage.setItem("dailyQuizState", JSON.stringify({ date: today, completed: true, score: currentQuizScore }));
   checkDailyQuizState();
 }
 
@@ -2131,7 +2333,8 @@ function renderFullVocabList() {
   const container = document.getElementById("fullVocabList");
   if (!container) return;
   
-  const searchTxt = (document.getElementById("vocabSearchInput").value || "").toLowerCase();
+  const searchInput = document.getElementById("vocabSearchInput");
+  const searchTxt = ((searchInput && searchInput.value) || "").toLowerCase();
   container.innerHTML = "";
   
   const filtered = vocab.filter(v => 
@@ -2144,63 +2347,94 @@ function renderFullVocabList() {
     return;
   }
   
-  filtered.sort((a,b) => new Date(b.date) - new Date(a.date)).forEach((v, index) => {
-    const div = document.createElement("div");
-    div.style.background = "#f8fafc";
-    div.style.border = "1px solid var(--border-color)";
-    div.style.borderRadius = "8px";
-    div.style.padding = "12px 16px";
-    div.style.display = "flex";
-    div.style.flexDirection = "column";
-    div.style.gap = "6px";
-    
-    div.innerHTML = `
-      <div style="display:flex; justify-content: space-between; align-items: flex-start;">
-        <h4 style="color:var(--accent-cyan); margin:0; font-size: 16px;">${v.word}</h4>
-        <div>
-          <button onclick="editVocabLib('${v.id}')" class="btn-text-only" style="padding:4px;"><i class="fas fa-edit"></i></button>
-          <button onclick="deleteVocabLib('${v.id}')" class="btn-text-only" style="padding:4px;"><i class="fas fa-trash-alt"></i></button>
+  filtered
+    .sort((a, b) => new Date(b.date || 0) - new Date(a.date || 0))
+    .forEach(v => {
+      const div = document.createElement("div");
+      div.style.background = "#f8fafc";
+      div.style.border = "1px solid var(--border-color)";
+      div.style.borderRadius = "8px";
+      div.style.padding = "12px 16px";
+      div.style.display = "flex";
+      div.style.flexDirection = "column";
+      div.style.gap = "6px";
+
+      const sentencePreview = v.sentence || (Array.isArray(v.sentences) ? v.sentences.join(" / ") : "");
+
+      div.innerHTML = `
+        <div style="display:flex; justify-content: space-between; align-items: flex-start;">
+          <h4 style="color:var(--accent-cyan); margin:0; font-size: 16px;">${escapeHtml(v.word)}</h4>
+          <div class="vocab-item-actions"></div>
         </div>
-      </div>
-      <div style="font-size: 14px; font-weight: 500;">${v.definition || '(無定義)'}</div>
-      ${v.sentence ? `<div style="font-size: 12px; color: var(--text-secondary); background: rgba(0,0,0,0.03); padding: 6px; border-radius: 4px;"><em>"${v.sentence}"</em></div>` : ''}
-      <div style="font-size: 11px; color: var(--text-muted); text-align: right; margin-top: 4px;">來源: ${v.source || '手動加入'} | ${v.date}</div>
-    `;
-    container.appendChild(div);
-  });
+        <div style="font-size: 14px; font-weight: 500;">${escapeHtml(v.definition || '(無定義)')}</div>
+        ${sentencePreview ? `<div style="font-size: 12px; color: var(--text-secondary); background: rgba(0,0,0,0.03); padding: 6px; border-radius: 4px;"><em>"${escapeHtml(sentencePreview)}"</em></div>` : ''}
+        <div style="font-size: 11px; color: var(--text-muted); text-align: right; margin-top: 4px;">來源: ${escapeHtml(v.source || '手動加入')} | ${escapeHtml(v.date || '')}</div>
+      `;
+
+      const actionsEl = div.querySelector(".vocab-item-actions");
+      const editBtn = document.createElement("button");
+      editBtn.className = "btn-text-only";
+      editBtn.style.padding = "4px";
+      editBtn.title = "編輯單字";
+      editBtn.innerHTML = `<i class="fas fa-edit"></i>`;
+      editBtn.addEventListener("click", () => window.editVocabLib(v.id));
+
+      const delBtn = document.createElement("button");
+      delBtn.className = "btn-text-only";
+      delBtn.style.padding = "4px";
+      delBtn.title = "刪除單字";
+      delBtn.innerHTML = `<i class="fas fa-trash-alt"></i>`;
+      delBtn.addEventListener("click", () => window.deleteVocabLib(v.id));
+
+      actionsEl.appendChild(editBtn);
+      actionsEl.appendChild(delBtn);
+      container.appendChild(div);
+    });
 }
 
 window.editVocabLib = function(id) {
   const v = vocab.find(x => x.id === id);
-  if(!v) return;
+  if (!v) return;
   
   CustomDialog.show({
     title: "編輯單字庫",
     inputs: [
       { label: "英文單字", value: v.word },
       { label: "中文解釋", value: v.definition },
-      { label: "例句", value: v.sentence }
+      { label: "例句", value: v.sentence || (Array.isArray(v.sentences) ? v.sentences.join("\n") : "") }
     ],
     onConfirm: (values) => {
       const newWord = values[0]?.trim();
       if (!newWord) return;
+      if (newWord.toLowerCase() !== (v.word || "").toLowerCase()) {
+        recordDeleted("vocab", v.word);
+      }
+      const newSentence = values[2]?.trim() || "";
       v.word = newWord;
       v.definition = values[1]?.trim() || "";
-      v.sentence = values[2]?.trim() || "";
+      v.sentence = newSentence;
+      v.sentences = newSentence ? newSentence.split("\n").map(s => s.trim()).filter(Boolean) : [];
+      v.synced = false;
       saveData();
       renderVocab();
       renderFullVocabList();
+      showToast("單字已更新", "success");
+      syncWithGoogleSheets();
     }
   });
 };
 
 window.deleteVocabLib = function(id) {
-  CustomDialog.confirm("刪除單字", "確定要刪除此單字嗎？", (confirmed) => {
+  const target = vocab.find(x => x.id === id);
+  if (!target) return;
+  CustomDialog.confirm("刪除單字", `確定要刪除「${target.word}」嗎？`, (confirmed) => {
     if (confirmed) {
+      recordDeleted("vocab", target.word);
       vocab = vocab.filter(x => x.id !== id);
       saveData();
       renderVocab();
       renderFullVocabList();
+      syncWithGoogleSheets();
     }
   });
 };
