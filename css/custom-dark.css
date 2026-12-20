@@ -7,7 +7,7 @@
  * - Cards & Panels: Clean White (#ffffff)
  */
 
-@import url('https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600&family=Outfit:wght@300;400;500;600;700;800&display=swap');
+/* Google Fonts (Outfit & Fira Code) are loaded via <link> in resume.html */
 
 :root {
   --bg-primary: #f4f6f9;

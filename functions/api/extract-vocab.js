@@ -4,74 +4,68 @@
  * Endpoint: /api/extract-vocab
  */
 
+import { authenticateRequest, jsonResponse } from "./_auth.js";
+
+function collectGeminiKeys(env) {
+  const keys = [];
+  if (env.GEMINI_API_KEY) {
+    env.GEMINI_API_KEY.split(",")
+      .map(k => k.trim())
+      .filter(Boolean)
+      .forEach(k => keys.push(k));
+  }
+  let i = 1;
+  while (env[`GEMINI_API_KEY_${i}`]) {
+    const k = env[`GEMINI_API_KEY_${i}`].trim();
+    if (k && !keys.includes(k)) keys.push(k);
+    i++;
+  }
+  return keys;
+}
+
+function parseJsonArraySafely(rawText) {
+  const cleaned = rawText.replace(/```json/gi, "").replace(/```/g, "").trim();
+  try {
+    const parsed = JSON.parse(cleaned);
+    if (Array.isArray(parsed)) return parsed;
+  } catch (e) {
+    const startIdx = cleaned.indexOf("[");
+    const endIdx = cleaned.lastIndexOf("]");
+    if (startIdx !== -1 && endIdx !== -1 && endIdx > startIdx) {
+      const sliced = JSON.parse(cleaned.substring(startIdx, endIdx + 1));
+      if (Array.isArray(sliced)) return sliced;
+    }
+  }
+  throw new Error("無法解析 AI 回傳之 JSON 陣列格式");
+}
+
 export async function onRequestPost(context) {
   const { request, env } = context;
 
   try {
     // 1. 驗證登入授權
-    const clientToken = request.headers.get("X-Sync-Token");
-    if (!clientToken) {
-       return new Response(JSON.stringify({ error: "Unauthorized" }), { status: 401, headers: { "Content-Type": "application/json" } });
-    }
-
-    let decodedUser, decodedPass;
-    try {
-      const decoded = atob(clientToken);
-      [decodedUser, decodedPass] = decoded.split(":");
-    } catch (e) {
-      return new Response(JSON.stringify({ error: "Invalid Token format" }), { status: 401, headers: { "Content-Type": "application/json" } });
-    }
-
-    let validUser = false;
-    if (env.DB) {
-      const { results } = await env.DB.prepare(
-        "SELECT password_hash FROM users WHERE username = ?"
-      ).bind(decodedUser).all();
-
-      if (results.length > 0) {
-        const user = results[0];
-        if (user.password_hash) {
-          const hashBuffer = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(decodedPass));
-          const hashHex = Array.from(new Uint8Array(hashBuffer)).map(b => b.toString(16).padStart(2, "0")).join("");
-          if (hashHex === user.password_hash) validUser = true;
-        }
-      }
-    }
-
-    if (!validUser && env.APP_USERNAME && env.APP_PASSWORD) {
-      if (decodedUser === env.APP_USERNAME && decodedPass === env.APP_PASSWORD) {
-        validUser = true;
-      }
-    }
-
-    if (!validUser) {
-      return new Response(JSON.stringify({ error: "Unauthorized" }), { status: 401, headers: { "Content-Type": "application/json" } });
+    const authUser = await authenticateRequest(request, env);
+    if (!authUser) {
+      return jsonResponse({ error: "Unauthorized" }, 401);
     }
 
     // 2. 取得前端傳送的 payload
     const body = await request.json();
     const mode = body.mode || "extract"; // "extract" or "enrich"
 
-    // 3. 收集 Gemini API Keys (Rotation 機制)
-    const apiKeys = [];
-    if (env.GEMINI_API_KEY) apiKeys.push(env.GEMINI_API_KEY.trim());
-    let i = 1;
-    while (env[`GEMINI_API_KEY_${i}`]) {
-      apiKeys.push(env[`GEMINI_API_KEY_${i}`].trim());
-      i++;
-    }
-
+    // 3. 收集 Gemini API Keys (同時支援逗號分隔與 GEMINI_API_KEY_1..N 輪替)
+    const apiKeys = collectGeminiKeys(env);
     if (apiKeys.length === 0) {
-      return new Response(JSON.stringify({ error: "Cloudflare 後台尚未設定 GEMINI_API_KEY 環境變數" }), { status: 500, headers: { "Content-Type": "application/json" } });
+      return jsonResponse({ error: "Cloudflare 後台尚未設定 GEMINI_API_KEY 環境變數" }, 500);
     }
 
     // 4. 準備 Prompt
     let prompt = "";
     if (mode === "enrich") {
-      const word = body.word || "";
-      const contextText = body.context || "";
+      const word = (body.word || "").trim();
+      const contextText = (body.context || "").trim();
       if (!word) {
-        return new Response(JSON.stringify({ error: "No word provided for enrichment" }), { status: 400, headers: { "Content-Type": "application/json" } });
+        return jsonResponse({ error: "No word provided for enrichment" }, 400);
       }
       prompt = `你是一個專業的英文學習助手。請為以下單字/片語提供完整的釋義與例句。
 請以嚴格的 JSON 陣列格式回傳（即使只有一個單字也要用陣列包裝），不要包含任何 Markdown 標記，直接回傳乾淨的 JSON。
@@ -83,9 +77,9 @@ export async function onRequestPost(context) {
 單字/片語：${word}
 上下文參考：${contextText}`;
     } else {
-      const textToExtract = body.text;
+      const textToExtract = (body.text || "").trim();
       if (!textToExtract) {
-        return new Response(JSON.stringify({ error: "No text provided" }), { status: 400, headers: { "Content-Type": "application/json" } });
+        return jsonResponse({ error: "No text provided" }, 400);
       }
       prompt = `你是一個專業的英文學習助手。使用者會貼上一段包含多個句子的英文學習筆記。
 請為筆記當中的「每一句完整句子」，挑選出至少 1 個（也可多個）最值得學習的高頻單字或片語。
@@ -101,20 +95,23 @@ export async function onRequestPost(context) {
 ${textToExtract}`;
     }
 
+    const geminiModel = (env.GEMINI_MODEL || "gemini-3.5-flash").trim();
     const geminiPayload = {
       contents: [{ parts: [{ text: prompt }] }],
-      generationConfig: { temperature: 0.2 }
+      generationConfig: {
+        temperature: 0.2,
+        responseMimeType: "application/json"
+      }
     };
 
     // 5. 執行 Rotation 呼叫
-    let response;
     let lastError = "";
-    let data;
-    
+    let data = null;
+
     for (const key of apiKeys) {
-      const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash:generateContent?key=${key}`;
+      const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(geminiModel)}:generateContent?key=${encodeURIComponent(key)}`;
       try {
-        response = await fetch(geminiUrl, {
+        const response = await fetch(geminiUrl, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(geminiPayload)
@@ -122,14 +119,12 @@ ${textToExtract}`;
 
         if (response.ok) {
           data = await response.json();
-          break; // 成功則跳出迴圈
-        } else {
-          // 如果是 429 或 403 就記錄並嘗試下一把 Key
-          lastError = await response.text();
-          if (response.status !== 429 && response.status !== 403) {
-            // 其他錯誤不輪替，直接報錯
-            break; 
-          }
+          break;
+        }
+
+        lastError = await response.text();
+        if (response.status !== 429 && response.status !== 403 && response.status !== 503) {
+          break;
         }
       } catch (err) {
         lastError = err.message;
@@ -137,20 +132,19 @@ ${textToExtract}`;
     }
 
     if (!data) {
-      return new Response(JSON.stringify({ error: "Gemini API 呼叫失敗: " + lastError }), { status: 502, headers: { "Content-Type": "application/json" } });
+      return jsonResponse({ error: "Gemini API 呼叫失敗: " + lastError }, 502);
     }
 
-    let resultText = data.candidates[0].content.parts[0].text;
-    resultText = resultText.replace(/```json/g, "").replace(/```/g, "").trim();
-    const vocabList = JSON.parse(resultText);
+    const resultText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+    if (!resultText) {
+      return jsonResponse({ error: "Gemini 未回傳有效內容" }, 502);
+    }
+
+    const vocabList = parseJsonArraySafely(resultText);
 
     // 6. 將結果回傳給前端
-    return new Response(JSON.stringify({ status: "success", vocab: vocabList }), {
-      status: 200,
-      headers: { "Content-Type": "application/json" }
-    });
-
+    return jsonResponse({ status: "success", vocab: vocabList }, 200);
   } catch (error) {
-    return new Response(JSON.stringify({ error: "系統錯誤: " + error.message }), { status: 500, headers: { "Content-Type": "application/json" } });
+    return jsonResponse({ error: "系統錯誤: " + error.message }, 500);
   }
 }

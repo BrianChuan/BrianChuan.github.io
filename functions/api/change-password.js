@@ -3,98 +3,74 @@
  * Endpoint: /api/change-password
  */
 
+import {
+  authenticateRequest,
+  verifyPassword,
+  hashPassword,
+  signToken,
+  jsonResponse
+} from "./_auth.js";
+
 export async function onRequestPost(context) {
   const { request, env } = context;
 
   // 確認是否有 D1 資料庫綁定
   if (!env.DB) {
-    return new Response(JSON.stringify({ 
-      status: "error", 
-      message: "系統尚未綁定 D1 資料庫 (DB)" 
-    }), { status: 500, headers: { "Content-Type": "application/json" } });
+    return jsonResponse({ status: "error", message: "系統尚未綁定 D1 資料庫 (DB)" }, 500);
   }
 
   try {
-    const authHeader = request.headers.get("Authorization");
-    if (!authHeader || !authHeader.startsWith("Bearer ")) {
-      return new Response(JSON.stringify({ status: "error", message: "未提供有效的授權 Token" }), { 
-        status: 401, headers: { "Content-Type": "application/json" } 
-      });
-    }
-
-    const token = authHeader.split(" ")[1];
-    let decodedUser, decodedPass;
-    try {
-      const decoded = atob(token);
-      [decodedUser, decodedPass] = decoded.split(":");
-    } catch(e) {
-      return new Response(JSON.stringify({ status: "error", message: "無效的 Token 格式" }), { 
-        status: 401, headers: { "Content-Type": "application/json" } 
-      });
+    // 1. 驗證 JWT 授權
+    const authUser = await authenticateRequest(request, env);
+    if (!authUser) {
+      return jsonResponse({ status: "error", message: "未提供有效的授權 Token 或登入已過期" }, 401);
     }
 
     const body = await request.json();
-    const { oldPassword, newPassword } = body;
+    const oldPassword = typeof body.oldPassword === "string" ? body.oldPassword : "";
+    const newPassword = typeof body.newPassword === "string" ? body.newPassword : "";
 
     if (!oldPassword || !newPassword) {
-      return new Response(JSON.stringify({ status: "error", message: "請提供舊密碼與新密碼" }), { 
-        status: 400, headers: { "Content-Type": "application/json" } 
-      });
+      return jsonResponse({ status: "error", message: "請提供舊密碼與新密碼" }, 400);
     }
 
-    // 1. 驗證使用者與舊密碼
+    if (newPassword.length < 6) {
+      return jsonResponse({ status: "error", message: "新密碼長度至少需 6 個字元" }, 400);
+    }
+
+    // 2. 查詢並驗證舊密碼 (支援 PBKDF2 與舊版 SHA-256)
     const { results } = await env.DB.prepare(
-      "SELECT id, password_hash FROM users WHERE username = ?"
-    ).bind(decodedUser).all();
+      "SELECT id, password_hash, role FROM users WHERE username = ?"
+    ).bind(authUser.username).all();
 
     if (results.length === 0) {
-      return new Response(JSON.stringify({ status: "error", message: "找不到該使用者" }), { 
-        status: 404, headers: { "Content-Type": "application/json" } 
-      });
+      return jsonResponse({ status: "error", message: "找不到該使用者" }, 404);
     }
 
     const user = results[0];
-    let isOldPasswordValid = false;
-
-    if (user.password_hash) {
-      // 驗證 SHA-256 hash
-      const oldHashBuffer = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(oldPassword));
-      const oldHashHex = Array.from(new Uint8Array(oldHashBuffer)).map(b => b.toString(16).padStart(2, "0")).join("");
-      if (oldHashHex === user.password_hash) {
-        isOldPasswordValid = true;
-      }
+    const check = await verifyPassword(oldPassword, user.password_hash);
+    if (!check.valid) {
+      return jsonResponse({ status: "error", message: "舊密碼不正確" }, 401);
     }
 
-    // 檢查舊密碼是否也等於原本 token 裡的 decodedPass，確保授權一致性
-    if (!isOldPasswordValid || oldPassword !== decodedPass) {
-      return new Response(JSON.stringify({ status: "error", message: "舊密碼不正確" }), { 
-        status: 401, headers: { "Content-Type": "application/json" } 
-      });
-    }
-
-    // 2. 產生新密碼的 SHA-256 Hash
-    const newHashBuffer = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(newPassword));
-    const newHashHex = Array.from(new Uint8Array(newHashBuffer)).map(b => b.toString(16).padStart(2, "0")).join("");
-
-    // 3. 更新資料庫
+    // 3. 產生新密碼的 PBKDF2-SHA256 加鹽雜湊並更新 D1
+    const newHash = await hashPassword(newPassword);
     await env.DB.prepare(
       "UPDATE users SET password_hash = ? WHERE id = ?"
-    ).bind(newHashHex, user.id).run();
+    ).bind(newHash, user.id).run();
 
-    // 簽發新 Token
-    const newToken = btoa(`${decodedUser}:${newPassword}`);
+    // 4. 簽發新 JWT
+    const newToken = await signToken(authUser.username, env, { role: user.role || "user" });
 
-    return new Response(JSON.stringify({ 
-      status: "success", 
-      message: "密碼修改成功",
-      token: newToken
-    }), { 
-      status: 200, headers: { "Content-Type": "application/json" } 
-    });
-
+    return jsonResponse(
+      {
+        status: "success",
+        message: "密碼修改成功",
+        token: newToken
+      },
+      200
+    );
   } catch (error) {
-    return new Response(JSON.stringify({ status: "error", message: "處理請求時發生錯誤: " + error.message }), { 
-      status: 500, headers: { "Content-Type": "application/json" } 
-    });
+    return jsonResponse({ status: "error", message: "處理請求時發生錯誤: " + error.message }, 500);
   }
 }

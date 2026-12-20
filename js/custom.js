@@ -23,7 +23,7 @@ const DEFAULT_PROJECTS = [
     "details": "<h3>專案起源與系統痛點</h3><p>本專題針對機車行車與防盜安全需求，設計一套低功耗、多功能的主動安全輔助駕駛系統。傳統機車後照鏡存在視覺盲區，且停放時易遭竊或傾倒。我們採用樹莓派 5（Raspberry Pi 5）與 ESP32 進行雙核心分散式運作，解決運作資源受限的挑戰。</p><h3>核心技術與架構</h3><ul><li><strong>障礙物偵測與感測器融合</strong>：樹莓派 5 連接鏡頭，載入輕量化 <strong>MobileNet-SSD</strong> 進行即時目標辨識（偵測車輛、行人，運算速度達 25ms），並透過 I2C 送訊至 ESP32. ESP32 隨後控制 <strong>HC-SR04 超音波模組</strong> 進行測距，並利用 <strong>WS2812B 幻彩 LED 燈條</strong> 顯示動態距離警示。</li><li><strong>藍牙自動個人化對鏡</strong>：利用 ESP32 掃描車主手機的藍牙 MAC 位址，比對成功後，透過 I2C 傳輸角度參數，驅動 <strong>SG90 伺服馬達（PWM控制）</strong> 自動調整至車主預設之最佳後照鏡角度。</li><li><strong>守衛防盜模式與姿態濾波</strong>：車輛熄火後，ESP32 透過 <strong>MPU6050 六軸感測器</strong> 進行車身姿態監控。利用 <strong>卡爾曼濾波 (Kalman Filter) 演算法</strong> 濾除車體高頻微小震動噪聲，當偵測到真實車體傾斜或異常位移時，立即經由藍牙中斷訊號觸發樹莓派 5 錄影，並串接 <strong>Line Messaging API 與 Imgur API</strong> 異步發送動態警報與錄影畫面至車主手機。</li></ul><h3>技術挑戰與排除</h3><p>開發中遭遇多執行緒資源競爭與 PWM 訊號干擾，我們採用 Python <code>multiprocessing</code> 進行輕量化前處理，並重設 ESP32 GPIO 狀態阻斷干擾，確保硬體運行的超高穩定性。</p>",
     "githubUrl": "https://github.com/BrianChuan",
     "videoUrl": "",
-    "reportUrl": "Project Reports/實務專題/成果報告_郭宏源教授_謝進權隊長_111360205.pdf",
+    "reportUrl": "",
     "tags": ["Raspberry Pi 5", "ESP32", "MobileNet-SSD", "Line API", "MPU6050"]
   },
   {
@@ -47,7 +47,7 @@ const DEFAULT_PROJECTS = [
     "details": "<h3>解決青年族群「選擇困難症」</h3><p>本系統旨在解決現代年輕人決定「吃什麼」的日常痛點。透過對話式介面引導，以情感化、遊戲化的方式，根據使用者當前的心情與喜好，智慧推薦周邊美食餐廳，並規劃導航路徑。</p><h3>關鍵技術架構</h3><ul><li><strong>類 RPG 互動測試與自評</strong>：設計有趣的心理情境問題，由使用者決定虛擬世界的走向，從中評測使用者的當天情緒指數（1-5分）與主食偏好（飯/麵/隨便）。</li><li><strong>RAG 本地美食知識庫</strong>：建置餐廳與情緒特徵對應的知識庫，結合檢索增強生成（RAG）技術，精準配對出符合使用者當下心理庫存特色名店。</li><li><strong>多模態 AI 整合</strong>：呼叫 <strong>Hugging Face API (Diffusion Model)</strong> 即時生成專屬的美食裝飾合成圖，並利用 <strong>Groq API</strong> 呼叫 LLM 生成幽默風趣且極具說服力的餐廳介紹與推薦理由。</li><li><strong>導航整合</strong>：一鍵導流至 Google Map 規劃路線，完美打通「心情評測-AI生成推薦-地圖導航」的完整閉環體驗。</li></ul>",
     "githubUrl": "https://github.com/BrianChuan",
     "videoUrl": "https://youtu.be/pCONBIM6OEc",
-    "reportUrl": "Project Reports/智慧人機互動-期末報告.pdf",
+    "reportUrl": "",
     "tags": ["RAG", "Groq API", "FastAPI", "Stable Diffusion", "HCI"]
   },
   {
@@ -59,7 +59,7 @@ const DEFAULT_PROJECTS = [
     "details": "<h3>社群群組冷場的救星</h3><p>研究顯示群組中高達 90% 的成員傾向於「潛水」觀看，導致群組活躍度在數週內迅速下降。本專案以「共同對立面（無害敵人）」為核心，開發出一個講話荒謬、極度自戀且邏輯崩壞的 Line 機器人，引導群組成員聯手吐槽它，進而活絡氣氛。</p><h3>核心技術實作與決策</h3><ul><li><strong>FastAPI BackgroundTasks 逾時防禦</strong>：Line 平台規定 Webhook 回傳必須在 2 秒內完成，否則會判定 Timeout。本系統在簽章驗證後立即回傳 HTTP 200，將 LLM 推理與圖像生成模組移至<strong>背景執行（Background Tasks）</strong>，徹底排除逾時問題。</li><li><strong>Gemini 2.5 Flash 雙金鑰備援與降級防護</strong>：在調用 API 失敗時，系統會自動在背景切換至第二組備用金鑰；若完全失效，則降級調用本地靜態自戀語料庫，確保服務不中斷。</li><li><strong>三大觸發模式</strong>：支援「指令觸發（@create image 呼叫 Diffusion 生成惡搞早安圖）」、「主動觸發（APScheduler 輕量排程在 30 分至 2 小時內隨機推播荒謬引戰言論）」、與「被動觸發（@Bot 進行即時 Gemini 搞笑回應）」。</li></ul>",
     "githubUrl": "https://github.com/BrianChuan",
     "videoUrl": "https://youtu.be/7k81M81tYGI",
-    "reportUrl": "Project Reports/114-2 AI進階課程.pdf",
+    "reportUrl": "",
     "tags": ["FastAPI", "Line Bot SDK", "Gemini 2.5 Flash", "Threading", "SD"]
   },
   {
@@ -82,7 +82,7 @@ const DEFAULT_PROJECTS = [
     "description": "硬體描述語言與數位邏輯電路設計。實作模組化乘法器、有限狀態機（FSM）時脈控制電路，並於 FPGA 開發板上完成硬體測試與佈署。",
     "details": "<h3>Verilog 電路描述與邏輯優化</h3><p>深入數位系統設計之實務。包含設計可參數化配置的管線化（Pipelined）乘法器，並透過 ModelSim 進行精準的時脈波形模擬。在實體 FPGA 佈署上，進行了時序約束（Time Constraints）調校，避免電路發生 Setup/Hold Time violation，穩固硬體底層通訊基礎。</p>",
     "githubUrl": "https://github.com/BrianChuan",
-    "videoUrl": "https://youtu.be/7k81M81tYGI",
+    "videoUrl": "",
     "reportUrl": "",
     "tags": ["Verilog", "FPGA", "ModelSim", "Logic Optimization"]
   },
@@ -148,12 +148,26 @@ const DEFAULT_PROJECTS = [
   }
 ];
 
+function escapeHtml(str) {
+  return String(str ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
 document.addEventListener("DOMContentLoaded", () => {
   initProjects();
   initTerminal();
   initFilters();
-  initFocusToggle();
   initCustomScrollSpy();
+
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") {
+      closeProjectBlog();
+    }
+  });
 });
 
 /* ==========================================================================
@@ -182,44 +196,22 @@ async function initProjects() {
 }
 
 let currentFilter = "all";
-let currentFocus = "all";
 
 function renderProjects() {
   const grid = document.getElementById("projectsGrid");
   if (!grid) return;
   grid.innerHTML = "";
 
-  let filteredProjects = projects.filter(p => {
+  const filteredProjects = projects.filter(p => {
     if (currentFilter === "all") return true;
     return p.category === currentFilter;
   });
-
-  const softwareTags = ['FastAPI', 'PHP', 'RAG', 'Line Bot', 'Python', 'Web App', 'HTML5 Canvas', 'Java', 'Groq'];
-  const hardwareTags = ['STM32', 'Raspberry Pi', 'Verilog', 'FPGA', 'AGV', 'Embedded', 'MCU', 'PID Control', 'IoT'];
-
-  // Sort and highlight based on focus
-  if (currentFocus !== "all") {
-    const targetTags = currentFocus === "software" ? softwareTags : hardwareTags;
-    filteredProjects.sort((a, b) => {
-      const aMatch = (a.tags || []).some(t => targetTags.some(target => t.includes(target))) ? 1 : 0;
-      const bMatch = (b.tags || []).some(t => targetTags.some(target => t.includes(target))) ? 1 : 0;
-      return bMatch - aMatch;
-    });
-  }
 
   filteredProjects.forEach(project => {
     const card = document.createElement("div");
     card.className = "project-card";
     card.setAttribute("data-id", project.id);
-    
-    // Opacity based on focus
-    if (currentFocus !== "all") {
-        const isSoftware = (project.tags || []).some(t => softwareTags.some(target => t.includes(target)));
-        const isHardware = (project.tags || []).some(t => hardwareTags.some(target => t.includes(target)));
-        if (currentFocus === "software" && !isSoftware) card.style.opacity = "0.35";
-        if (currentFocus === "hardware" && !isHardware) card.style.opacity = "0.35";
-    }
-    
+
     // Category mapping for new "contest" category
     let categoryClass = "course";
     let categoryText = "課程專案";
@@ -230,18 +222,21 @@ function renderProjects() {
       categoryClass = "contest";
       categoryText = "競賽專案";
     }
-    const tagsHtml = (project.tags || []).map(t => `<span class="project-tag">${t}</span>`).join("");
+    const safeTitle = escapeHtml(project.title);
+    const safeSemester = escapeHtml(project.semester);
+    const safeDesc = escapeHtml(project.description || "尚無詳細介紹。");
+    const tagsHtml = (project.tags || []).map(t => `<span class="project-tag">${escapeHtml(t)}</span>`).join("");
 
     // Links HTML
     let linksHtml = "";
     if (project.githubUrl) {
-      linksHtml += `<a href="${project.githubUrl}" target="_blank" class="project-link-btn" title="GitHub"><i class="fab fa-github"></i></a>`;
+      linksHtml += `<a href="${escapeHtml(project.githubUrl)}" target="_blank" rel="noopener noreferrer" class="project-link-btn" title="GitHub"><i class="fab fa-github"></i></a>`;
     }
     if (project.videoUrl) {
-      linksHtml += `<a href="${project.videoUrl}" target="_blank" class="project-link-btn" title="影片展示"><i class="fas fa-play"></i></a>`;
+      linksHtml += `<a href="${escapeHtml(project.videoUrl)}" target="_blank" rel="noopener noreferrer" class="project-link-btn" title="影片展示"><i class="fas fa-play"></i></a>`;
     }
     if (project.reportUrl) {
-      linksHtml += `<a href="${project.reportUrl}" target="_blank" class="project-link-btn" title="專案報告"><i class="fas fa-file-pdf"></i></a>`;
+      linksHtml += `<a href="${escapeHtml(project.reportUrl)}" target="_blank" rel="noopener noreferrer" class="project-link-btn" title="專案報告"><i class="fas fa-file-pdf"></i></a>`;
     }
 
     // Extract YouTube ID for Cover Image
@@ -250,17 +245,17 @@ function renderProjects() {
     if (youtubeId) {
       coverHtml = `
         <div class="project-card-cover">
-          <img src="https://img.youtube.com/vi/${youtubeId}/mqdefault.jpg" alt="${project.title}">
+          <img src="https://img.youtube.com/vi/${encodeURIComponent(youtubeId)}/mqdefault.jpg" alt="${safeTitle}" loading="lazy">
           <div class="video-play-indicator"><i class="fas fa-play-circle"></i> 影音介紹</div>
         </div>
       `;
     } else {
       // Determine demo image based on tags
       const isHardware = (project.tags || []).some(t => ['STM32', 'Raspberry Pi', 'Robotics', 'AGV', 'Verilog', 'FPGA'].includes(t) || t.includes('Pi'));
-      const demoImgUrl = isHardware ? 'assets/img/demo-robotics.png' : 'assets/img/demo-coding.png';
+      const demoImgUrl = isHardware ? 'assets/img/demo-robotics.webp' : 'assets/img/demo-coding.webp';
       coverHtml = `
         <div class="project-card-cover">
-          <img src="${demoImgUrl}" alt="${project.title}" style="opacity: 0.8; filter: grayscale(20%);">
+          <img src="${demoImgUrl}" alt="${safeTitle}" style="opacity: 0.85; filter: grayscale(15%);">
           <div class="video-play-indicator" style="background: rgba(44, 62, 80, 0.7);"><i class="fas fa-image"></i> 示意圖 (Demo)</div>
         </div>
       `;
@@ -269,11 +264,11 @@ function renderProjects() {
     card.innerHTML = `
       ${coverHtml}
       <div class="project-header">
-        <span class="project-date">${project.semester}</span>
+        <span class="project-date">${safeSemester}</span>
         <span class="project-category ${categoryClass}">${categoryText}</span>
       </div>
-      <h3 class="project-title">${project.title}</h3>
-      <p class="project-description">${project.description || "尚無詳細介紹。"}</p>
+      <h3 class="project-title">${safeTitle}</h3>
+      <p class="project-description">${safeDesc}</p>
       <div class="project-tags">
         ${tagsHtml}
       </div>
@@ -300,16 +295,6 @@ function initFilters() {
       buttons.forEach(b => b.classList.remove("active"));
       btn.classList.add("active");
       currentFilter = btn.getAttribute("data-filter");
-      renderProjects();
-    });
-  });
-}
-
-function initFocusToggle() {
-  const toggles = document.querySelectorAll('input[name="focus-toggle"]');
-  toggles.forEach(toggle => {
-    toggle.addEventListener("change", (e) => {
-      currentFocus = e.target.value;
       renderProjects();
     });
   });
@@ -351,9 +336,10 @@ function executeCommand(cmd) {
   const body = document.getElementById("terminalBody");
   if (!output || !body) return;
 
+  const safeCmd = escapeHtml(cmd);
   const userLine = document.createElement("div");
   userLine.className = "terminal-prompt";
-  userLine.innerHTML = `<span class="terminal-prompt-symbol">guest@brianchuan:~$</span> <span>${cmd}</span>`;
+  userLine.innerHTML = `<span class="terminal-prompt-symbol">guest@brianchuan:~$</span> <span>${safeCmd}</span>`;
   output.appendChild(userLine);
 
   const cleanCmd = cmd.toLowerCase().trim();
@@ -397,8 +383,8 @@ function executeCommand(cmd) {
     case "contact":
       responseLine.innerHTML = `
         <p>Email: <a href="mailto:0103.brian@gmail.com" style="color:#8e6e66">0103.brian@gmail.com</a></p>
-        <p>GitHub: <a href="https://github.com/BrianChuan" target="_blank" style="color:#8e6e66">https://github.com/BrianChuan</a></p>
-        <p>LinkedIn: <a href="https://www.linkedin.com/in/brian-hsieh0103/" target="_blank" style="color:#8e6e66">brian-hsieh0103</a></p>
+        <p>GitHub: <a href="https://github.com/BrianChuan" target="_blank" rel="noopener noreferrer" style="color:#8e6e66">https://github.com/BrianChuan</a></p>
+        <p>LinkedIn: <a href="https://www.linkedin.com/in/brian-hsieh0103/" target="_blank" rel="noopener noreferrer" style="color:#8e6e66">brian-hsieh0103</a></p>
       `;
       break;
     case "clear":
@@ -406,7 +392,7 @@ function executeCommand(cmd) {
       return;
     default:
       if (cleanCmd !== "") {
-        responseLine.innerHTML = `<p style="color:#ef4444">Command not found: "${cmd}". Type <span style="color:#8e6e66">help</span> for assistance.</p>`;
+        responseLine.innerHTML = `<p style="color:#ef4444">Command not found: "${safeCmd}". Type <span style="color:#8e6e66">help</span> for assistance.</p>`;
       }
   }
 
@@ -451,16 +437,16 @@ window.openProjectBlog = function(id) {
   }
 
   // Set blog content details
-  document.getElementById("blogProjectContent").innerHTML = project.details || `<h3>專案簡介</h3><p>${project.description}</p>`;
+  document.getElementById("blogProjectContent").innerHTML = project.details || `<h3>專案簡介</h3><p>${escapeHtml(project.description)}</p>`;
 
   // Render links
   const linksEl = document.getElementById("blogProjectLinks");
   linksEl.innerHTML = "";
   if (project.githubUrl) {
-    linksEl.innerHTML += `<a href="${project.githubUrl}" target="_blank" class="btn btn-outline-dark me-2 mb-2" style="border-color:var(--border-color); color:var(--text-primary);"><i class="fab fa-github"></i> GitHub 連結</a>`;
+    linksEl.innerHTML += `<a href="${escapeHtml(project.githubUrl)}" target="_blank" rel="noopener noreferrer" class="btn btn-outline-dark me-2 mb-2" style="border-color:var(--border-color); color:var(--text-primary);"><i class="fab fa-github"></i> GitHub 連結</a>`;
   }
   if (project.reportUrl) {
-    linksEl.innerHTML += `<a href="${project.reportUrl}" target="_blank" class="btn btn-outline-dark me-2 mb-2" style="border-color:var(--border-color); color:var(--text-primary);"><i class="fas fa-file-pdf"></i> 專案報告</a>`;
+    linksEl.innerHTML += `<a href="${escapeHtml(project.reportUrl)}" target="_blank" rel="noopener noreferrer" class="btn btn-outline-dark me-2 mb-2" style="border-color:var(--border-color); color:var(--text-primary);"><i class="fas fa-file-pdf"></i> 專案報告</a>`;
   }
 
   document.getElementById("projectBlogPanel").classList.add("show");
@@ -470,7 +456,8 @@ window.openProjectBlog = function(id) {
 window.closeProjectBlog = function() {
   const iframe = document.getElementById("blogIframeVideo");
   if (iframe) iframe.src = ""; // Stop video playback
-  document.getElementById("projectBlogPanel").classList.remove("show");
+  const panel = document.getElementById("projectBlogPanel");
+  if (panel) panel.classList.remove("show");
 };
 
 // Helper: Extracts 11-char Video ID from YouTube link
