@@ -2,7 +2,8 @@
 <html lang="zh-Hant">
     <head>
         <meta charset="utf-8" />
-        <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no" />
+        <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no, viewport-fit=cover" />
+        <meta name="theme-color" content="#2c3e50" />
         <meta name="description" content="Brian Hsieh's Portfolio & Resume. 電子工程與軟硬體整合工程師的個人網站與作品集。" />
         <meta name="author" content="Brian Hsieh" />
         <title>Brian Hsieh | Portfolio & Resume</title>
@@ -18,18 +19,20 @@
         <style>
             /* Modern Glassmorphism & Aesthetics Overrides */
             .glass-card {
-                background: rgba(255, 255, 255, 0.7) !important;
+                background: rgba(255, 255, 255, 0.78) !important;
                 backdrop-filter: blur(12px);
                 -webkit-backdrop-filter: blur(12px);
-                border: 1px solid rgba(255, 255, 255, 0.5) !important;
+                border: 1px solid rgba(255, 255, 255, 0.6) !important;
                 box-shadow: 0 8px 32px rgba(31, 38, 135, 0.05) !important;
                 border-radius: 16px;
                 padding: 2rem;
                 transition: transform 0.3s ease, box-shadow 0.3s ease;
             }
-            .glass-card:hover {
-                transform: translateY(-5px);
-                box-shadow: 0 12px 40px rgba(31, 38, 135, 0.08) !important;
+            @media (hover: hover) {
+                .glass-card:hover {
+                    transform: translateY(-5px);
+                    box-shadow: 0 12px 40px rgba(31, 38, 135, 0.08) !important;
+                }
             }
             .resume-cover-header {
                 position: relative;
@@ -47,7 +50,7 @@
             .cover-gradient-overlay {
                 position: absolute;
                 top: 0; left: 0; width: 100%; height: 100%;
-                background: linear-gradient(90deg, rgba(44, 62, 80, 0.9) 0%, rgba(44, 62, 80, 0.4) 100%);
+                background: linear-gradient(90deg, rgba(44, 62, 80, 0.92) 0%, rgba(44, 62, 80, 0.45) 100%);
                 z-index: 1;
             }
             .cover-text-content {
@@ -55,15 +58,16 @@
                 z-index: 2;
             }
             .resume-section-content {
-                background: rgba(255,255,255,0.4);
+                background: rgba(255,255,255,0.45);
                 backdrop-filter: blur(20px);
+                -webkit-backdrop-filter: blur(20px);
                 border-radius: 24px;
-                padding: 3rem !important;
+                padding: 3rem;
                 box-shadow: 0 8px 32px rgba(0,0,0,0.02);
-                border: 1px solid rgba(255,255,255,0.6);
+                border: 1px solid rgba(255,255,255,0.65);
             }
             .timeline-item {
-                background: rgba(255, 255, 255, 0.6);
+                background: rgba(255, 255, 255, 0.68);
                 border-radius: 16px;
                 padding: 1.5rem;
                 margin-bottom: 1.5rem;
@@ -380,6 +384,7 @@
         <!-- ==========================================================================
            Project Dynamic Details Blog Slide-over Panel
            ========================================================================== -->
+        <div id="projectBlogBackdrop" class="project-blog-backdrop" onclick="closeProjectBlog()"></div>
         <div id="projectBlogPanel" class="project-blog-panel">
             <div class="blog-panel-container">
                 <div class="blog-panel-header">
@@ -408,6 +413,15 @@
                 </div>
             </div>
         </div>
+
+        <!-- Mobile Floating Bottom Quick Navigation -->
+        <nav id="mobileBottomNav" class="mobile-bottom-nav" aria-label="行動端快速導覽">
+            <a href="#about" class="mobile-nav-item active"><i class="fas fa-user"></i><span>簡介</span></a>
+            <a href="#projects" class="mobile-nav-item"><i class="fas fa-folder-open"></i><span>專案</span></a>
+            <a href="#experience" class="mobile-nav-item"><i class="fas fa-briefcase"></i><span>經歷</span></a>
+            <a href="#education" class="mobile-nav-item"><i class="fas fa-graduation-cap"></i><span>學歷</span></a>
+            <a href="./index.html" class="mobile-nav-item"><i class="fas fa-home"></i><span>門戶</span></a>
+        </nav>
 
         <!-- Bootstrap core JS-->
         <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.2.3/dist/js/bootstrap.bundle.min.js"></script>
