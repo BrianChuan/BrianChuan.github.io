@@ -10,6 +10,7 @@ import {
   signToken,
   jsonResponse
 } from "./_auth.js";
+import { recordLoginLogInD1 } from "./_d1.js";
 
 export async function onRequestPost(context) {
   const { request, env } = context;
@@ -25,12 +26,14 @@ export async function onRequestPost(context) {
 
     let validUser = false;
     let userRole = "user";
+    let displayName = username;
     let googleScriptUrl = env.GOOGLE_SCRIPT_URL || "";
+    let storage = "local";
 
     // 優先使用 D1 資料庫進行驗證
     if (env.DB) {
       const { results } = await env.DB.prepare(
-        "SELECT id, password_hash, google_script_url, role FROM users WHERE username = ?"
+        "SELECT id, username, display_name, password_hash, google_script_url, role FROM users WHERE username = ?"
       ).bind(username).all();
 
       if (results.length > 0) {
@@ -39,12 +42,19 @@ export async function onRequestPost(context) {
         if (check.valid) {
           validUser = true;
           userRole = user.role || "user";
+          displayName = user.display_name || user.username || username;
+          storage = "d1";
           if (user.google_script_url) {
             googleScriptUrl = user.google_script_url;
           }
 
-          // 若為舊版無鹽 SHA-256 雜湊，登入成功時透明自動升級為 PBKDF2-SHA256
-          if (check.needsUpgrade) {
+          // 僅在明確設定 AUTO_UPGRADE_PASSWORD_HASH=true 時才自動升級舊版 SHA-256 雜湊，
+          // 避免 PR 預覽站共用正式 D1 時意外讓舊版 main 正式站無法登入。
+          const shouldAutoUpgrade =
+            check.needsUpgrade &&
+            String(env.AUTO_UPGRADE_PASSWORD_HASH || "").toLowerCase() === "true";
+
+          if (shouldAutoUpgrade) {
             context.waitUntil(
               (async () => {
                 try {
@@ -67,6 +77,8 @@ export async function onRequestPost(context) {
       if (timingSafeEqual(username, env.APP_USERNAME) && timingSafeEqual(password, env.APP_PASSWORD)) {
         validUser = true;
         userRole = "admin";
+        displayName = env.APP_DISPLAY_NAME || username;
+        storage = googleScriptUrl ? "sheets" : "local";
       }
     }
 
@@ -84,6 +96,14 @@ export async function onRequestPost(context) {
     const userAgent = request.headers.get("user-agent") || "Unknown Device";
 
     const sendLoginLog = async (statusMsg) => {
+      if (env.DB) {
+        await recordLoginLogInD1(env.DB, {
+          username,
+          ip,
+          userAgent,
+          status: statusMsg
+        });
+      }
       if (!googleScriptUrl) return;
       try {
         const logPayload = {
@@ -102,14 +122,27 @@ export async function onRequestPost(context) {
           body: JSON.stringify(logPayload)
         });
       } catch (e) {
-        // 忽略登入紀錄寫入失敗，不影響登入主流程
+        // 忽略 Google Sheets 登入紀錄寫入失敗，不影響登入主流程
       }
     };
 
     if (validUser) {
       context.waitUntil(sendLoginLog("登入成功 (Success)"));
       const token = await signToken(username, env, { role: userRole });
-      return jsonResponse({ status: "success", token }, 200);
+      return jsonResponse(
+        {
+          status: "success",
+          token,
+          user: {
+            username,
+            displayName,
+            role: userRole,
+            hasGoogleSheets: Boolean(googleScriptUrl),
+            storage
+          }
+        },
+        200
+      );
     }
 
     context.waitUntil(sendLoginLog("登入失敗 (Failed) - " + username));
