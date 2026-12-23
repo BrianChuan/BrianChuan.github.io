@@ -16,23 +16,23 @@ const JSON_PATH = "js/projects.json";
 const DEFAULT_PROJECTS = [
   {
     "id": "triz-motorcycle-safety",
-    "title": "機車主動式輔助駕駛與守衛防盜系統 (基於樹莓派5與ESP32)",
+    "title": "TRIZ機車安全研究：機車主動式輔助駕駛與守衛防盜系統 (樹莓派5與ESP32)",
     "semester": "113學年度實務專題",
     "category": "contest",
-    "description": "榮獲台北科技大學學生實務專題競賽【第二名】。整合樹莓派5影像辨識（MobileNet-SSD）與 ESP32 感測器通訊，實作後方盲區障礙物警示、藍牙 MAC 自動對鏡、與 MPU6050 陀螺儀防盜警備系統。",
-    "details": "<h3>專案起源與系統痛點</h3><p>本專題針對機車行車與防盜安全需求，設計一套低功耗、多功能的主動安全輔助駕駛系統。傳統機車後照鏡存在視覺盲區，且停放時易遭竊或傾倒。我們採用樹莓派 5（Raspberry Pi 5）與 ESP32 進行雙核心分散式運作，解決運作資源受限的挑戰。</p><h3>核心技術與架構</h3><ul><li><strong>障礙物偵測與感測器融合</strong>：樹莓派 5 連接鏡頭，載入輕量化 <strong>MobileNet-SSD</strong> 進行即時目標辨識（偵測車輛、行人，運算速度達 25ms），並透過 I2C 送訊至 ESP32. ESP32 隨後控制 <strong>HC-SR04 超音波模組</strong> 進行測距，並利用 <strong>WS2812B 幻彩 LED 燈條</strong> 顯示動態距離警示。</li><li><strong>藍牙自動個人化對鏡</strong>：利用 ESP32 掃描車主手機的藍牙 MAC 位址，比對成功後，透過 I2C 傳輸角度參數，驅動 <strong>SG90 伺服馬達（PWM控制）</strong> 自動調整至車主預設之最佳後照鏡角度。</li><li><strong>守衛防盜模式與姿態濾波</strong>：車輛熄火後，ESP32 透過 <strong>MPU6050 六軸感測器</strong> 進行車身姿態監控。利用 <strong>卡爾曼濾波 (Kalman Filter) 演算法</strong> 濾除車體高頻微小震動噪聲，當偵測到真實車體傾斜或異常位移時，立即經由藍牙中斷訊號觸發樹莓派 5 錄影，並串接 <strong>Line Messaging API 與 Imgur API</strong> 異步發送動態警報與錄影畫面至車主手機。</li></ul><h3>技術挑戰與排除</h3><p>開發中遭遇多執行緒資源競爭與 PWM 訊號干擾，我們採用 Python <code>multiprocessing</code> 進行輕量化前處理，並重設 ESP32 GPIO 狀態阻斷干擾，確保硬體運行的超高穩定性。</p>",
+    "description": "榮獲台北科技大學學生實務專題競賽【第二名】。個人負責程式實作，於樹莓派 5 佈署輕量化 MobileNet-SSD 進行影像辨識，並整合 ESP32 與 MPU6050 陀螺儀打造防盜警備系統。",
+    "details": "<h3>專案起源與系統痛點</h3><p>本專題針對機車行車與防盜安全需求，設計一套輔助駕駛與防盜系統。傳統機車後照鏡存在視覺盲區，且停放時易遭竊或傾倒。我們採用樹莓派 5（Raspberry Pi 5）與 ESP32 進行分工協作，個人於專題中負責程式實作。</p><h3>核心技術與架構</h3><ul><li><strong>邊緣運算與感測器整合</strong>：於樹莓派 5 載入輕量化 <strong>MobileNet-SSD</strong> 進行即時目標辨識（偵測車輛、行人），並透過 I2C 傳訊至 ESP32，由 ESP32 控制 <strong>HC-SR04 超音波模組</strong> 進行測距與距離警示。</li><li><strong>藍牙自動個人化對鏡</strong>：利用 ESP32 掃描車主手機藍牙 MAC，自動驅動伺服馬達調整後照鏡角度。</li><li><strong>守衛防盜模式</strong>：利用 <strong>MPU6050</strong> 偵測車體異常傾斜或位移，觸發樹莓派 5 錄影並透過 <strong>LINE Messaging API</strong> 非同步發送警報至車主手機。</li></ul><h3>技術挑戰與排除</h3><p>開發中遭遇多工資源競爭與 PWM 訊號干擾，透過 Python <code>threading</code>（multi-threading）進行多執行緒處理，並調整 ESP32 GPIO 狀態降低訊號干擾。</p>",
     "githubUrl": "https://github.com/BrianChuan",
     "videoUrl": "",
     "reportUrl": "Project Reports/實務專題/成果報告_郭宏源教授_謝進權隊長_111360205.pdf",
-    "tags": ["Raspberry Pi 5", "ESP32", "MobileNet-SSD", "Line API", "MPU6050"]
+    "tags": ["Raspberry Pi 5", "ESP32", "MobileNet-SSD", "LINE Messaging API", "MPU6050"]
   },
   {
     "id": "wro-soccer-robot",
     "title": "WRO 自主足球機器人 - 決策與控制系統開發",
     "semester": "WRO 競賽專案",
     "category": "contest",
-    "description": "多次榮獲國際與全國機器人足球競賽前三名佳績。負責核心軟體程式撰寫，基於 Lego Mindstorms EV3 控制器實作多感測器數據融合、自主導航與即時軌跡追蹤演算法。",
-    "details": "<h3>專案起源與競賽挑戰</h3><p>自主足球機器人競賽要求兩台機器人在全自主（無人干涉）的情況下，在特定球場中尋找球、進行防守、進攻射門並避開對手。這需要在極高時間限制下進行毫秒級的感測與控制響應。</p><h3>控制系統開發與演算法</h3><ul><li><strong>多感測器數據融合</strong>：實時讀取紅外線尋球感測器（IR Seeker）以定位球的位置、超音波感測器以判斷球場邊界、以及電子羅盤（Compass Sensor）進行車身方向校正。</li><li><strong>移動決策狀態機</strong>：採用階層式有限狀態機（HFSM），精準切換「尋球」、「運球繞行」、「防守阻截」與「射門定位」等行為。</li><li><strong>馬達 PID 控制與差速驅動</strong>：使用馬達轉速與角度回授控制，實作調校優化之動態 <strong>PID (比例-積分-微分) 控制迴圈</strong>，其控制頻率高達 <strong>100Hz</strong>，確保機器人在運球與急停轉向時的軌跡平滑度，避免物理打滑或偏擺誤差累積。</li></ul><h3>國際與全國競賽佳績</h3><ul><li><strong>2019 WRO Macau International Meeting</strong> - 足球組 Football Merit Prize</li><li><strong>2018 & 2019 WRO 奧林匹亞智慧機器人聯盟賽-足球組</strong> - 全國第三名</li><li><strong>2018 全能機器人國際邀請賽-自主足球</strong> - 第二名</li></ul>",
+    "description": "榮獲多項國際與全國機器人足球競賽獎項。負責核心軟體架構，基於 LEGO Mindstorms EV3 實作多感測器資料整合與 PID 移動修正控制。",
+    "details": "<h3>專案起源與競賽挑戰</h3><p>自主足球機器人競賽要求兩台機器人在全自主（無人干涉）的情況下，於球場中尋找球、進行防守、進攻射門並避開對手。</p><h3>控制系統開發與演算法</h3><ul><li><strong>多感測器資料整合</strong>：基於 <strong>LEGO Mindstorms EV3</strong> 平台，即時讀取紅外線尋球、超音波邊界判斷與電子羅盤方向校正等感測器資訊，並統籌核心軟體架構與場上行動決策（尋球、防守、射門）。</li><li><strong>PID 移動控制修正</strong>：透過 <strong>PID 控制</strong> 修正機器人移動與轉向時的軌跡偏移，提升行進與控球穩定度。</li></ul><h3>國際與全國競賽佳績</h3><ul><li><strong>2019 WRO Macau International Meeting</strong> - 足球組 Football Merit Prize</li><li><strong>2019 WRO 奧林匹亞智能機器人聯盟賽-足球組</strong> - 全國第三名</li><li><strong>2018 WRO 奧林匹亞機器人全國總決賽-足球組</strong> - 佳作</li><li><strong>2018 全能機器人國際邀請賽-自主足球</strong> - 第二名</li></ul>",
     "githubUrl": "https://github.com/BrianChuan",
     "videoUrl": "",
     "reportUrl": "",
@@ -43,8 +43,8 @@ const DEFAULT_PROJECTS = [
     "title": "AI心情食堂「呷飽沒!!!?」- 智慧人機對話與美食推薦系統",
     "semester": "114-1 智慧人機互動",
     "category": "course",
-    "description": "智慧人機對話與情感美食推薦系統，整合類 RPG 角色扮演心情對話、RAG 本地美食知識庫、Hugging Face API 圖像生成與 Groq LLM 決策引擎。",
-    "details": "<h3>解決青年族群「選擇困難症」</h3><p>本系統旨在解決現代年輕人決定「吃什麼」的日常痛點。透過對話式介面引導，以情感化、遊戲化的方式，根據使用者當前的心情與喜好，智慧推薦周邊美食餐廳，並規劃導航路徑。</p><h3>關鍵技術架構</h3><ul><li><strong>類 RPG 互動測試與自評</strong>：設計有趣的心理情境問題，由使用者決定虛擬世界的走向，從中評測使用者的當天情緒指數（1-5分）與主食偏好（飯/麵/隨便）。</li><li><strong>RAG 本地美食知識庫</strong>：建置餐廳與情緒特徵對應的知識庫，結合檢索增強生成（RAG）技術，精準配對出符合使用者當下心理庫存特色名店。</li><li><strong>多模態 AI 整合</strong>：呼叫 <strong>Hugging Face API (Diffusion Model)</strong> 即時生成專屬的美食裝飾合成圖，並利用 <strong>Groq API</strong> 呼叫 LLM 生成幽默風趣且極具說服力的餐廳介紹與推薦理由。</li><li><strong>導航整合</strong>：一鍵導流至 Google Map 規劃路線，完美打通「心情評測-AI生成推薦-地圖導航」的完整閉環體驗。</li></ul>",
+    "description": "為解決現代人決策疲勞痛點所開發之 RAG 對話推薦系統，整合類 RPG 情境對話、本地知識庫檢索與多模態 LLM 推薦流程。",
+    "details": "<h3>解決青年族群「選擇困難症」</h3><p>本系統旨在解決日常決定「吃什麼」的選擇困難。透過對話式介面引導，以情境化、遊戲化的方式，根據使用者當前的心情與喜好，推薦周邊美食餐廳並提供導航連結。</p><h3>關鍵技術架構</h3><ul><li><strong>類 RPG 互動測試與自評</strong>：設計心理情境問題，由使用者決定故事走向，從中評估當下的情緒狀態與飲食偏好。</li><li><strong>RAG 本地美食知識庫</strong>：建置餐廳與情緒特徵對應的本地知識庫，結合檢索增強生成（RAG）技術，配對出符合使用者當下需求的特色餐廳。</li><li><strong>多模態 AI 整合</strong>：使用 <strong>FastAPI</strong> 串接 <strong>Hugging Face API (Diffusion Model)</strong> 生成美食示意圖，並透過 <strong>Groq API</strong> 呼叫 LLM 生成有趣的餐廳介紹與推薦理由。</li><li><strong>導航整合</strong>：提供一鍵導向 Google Maps 路線規劃，串接「心情評測 → AI 推薦 → 地圖導航」的使用流程。</li></ul>",
     "githubUrl": "https://github.com/BrianChuan",
     "videoUrl": "https://youtu.be/pCONBIM6OEc",
     "reportUrl": "Project Reports/智慧人機互動-期末報告.pdf",
@@ -55,8 +55,8 @@ const DEFAULT_PROJECTS = [
     "title": "使用 LLM 促進融洽關係 - Common Enemy Effect Line Bot",
     "semester": "114-2 AI進階課程",
     "category": "course",
-    "description": "基於社會心理學「共同敵人效應」設計的社群活躍機器人。透過 FastAPI 背景任務、Gemini 雙金鑰備援機制與 SD 早安圖生成，突破安靜群組的互動僵局。",
-    "details": "<h3>社群群組冷場的救星</h3><p>研究顯示群組中高達 90% 的成員傾向於「潛水」觀看，導致群組活躍度在數週內迅速下降。本專案以「共同對立面（無害敵人）」為核心，開發出一個講話荒謬、極度自戀且邏輯崩壞的 Line 機器人，引導群組成員聯手吐槽它，進而活絡氣氛。</p><h3>核心技術實作與決策</h3><ul><li><strong>FastAPI BackgroundTasks 逾時防禦</strong>：Line 平台規定 Webhook 回傳必須在 2 秒內完成，否則會判定 Timeout。本系統在簽章驗證後立即回傳 HTTP 200，將 LLM 推理與圖像生成模組移至<strong>背景執行（Background Tasks）</strong>，徹底排除逾時問題。</li><li><strong>Gemini 2.5 Flash 雙金鑰備援與降級防護</strong>：在調用 API 失敗時，系統會自動在背景切換至第二組備用金鑰；若完全失效，則降級調用本地靜態自戀語料庫，確保服務不中斷。</li><li><strong>三大觸發模式</strong>：支援「指令觸發（@create image 呼叫 Diffusion 生成惡搞早安圖）」、「主動觸發（APScheduler 輕量排程在 30 分至 2 小時內隨機推播荒謬引戰言論）」、與「被動觸發（@Bot 進行即時 Gemini 搞笑回應）」。</li></ul>",
+    "description": "基於社會心理學「共同敵人效應」設計的社群互動機器人。導入 FastAPI 背景任務、Gemini 雙金鑰備援與語料降級機制，協助活絡群組氣氛。",
+    "details": "<h3>社群群組冷場的破冰嘗試</h3><p>根據 Jakob Nielsen (2006) 提出的「90-9-1 參與不均法則（Participation Inequality）」，線上社群中約有 90% 的成員傾向潛水觀察、較少主動發言。本專案以「共同對立面（無害敵人）」為設計理念，開發一個自戀風格的 Line 機器人，引導群組成員一起吐槽互動、活絡氣氛。</p><h3>核心技術實作與決策</h3><ul><li><strong>FastAPI BackgroundTasks 逾時防禦</strong>：因應 Line Webhook 需快速回應的限制，本系統在簽章驗證後立即回傳 HTTP 200，將 LLM 推理與圖像生成移至<strong>背景執行（Background Tasks）</strong>，避免 Webhook 逾時。</li><li><strong>Gemini 2.5 Flash 雙金鑰備援與降級機制</strong>：在 API 呼叫失敗時自動切換至第二組備用金鑰；若仍無法取得回應，則降級改用本地靜態語料庫，降低單一金鑰失效導致服務中斷的風險。</li><li><strong>三大觸發模式</strong>：支援「指令觸發（呼叫 Diffusion 生成早安圖）」、「主動觸發（排程隨機推播）」與「被動觸發（即時 Gemini 搞笑回應）」。</li></ul>",
     "githubUrl": "https://github.com/BrianChuan",
     "videoUrl": "https://youtu.be/7k81M81tYGI",
     "reportUrl": "Project Reports/114-2 AI進階課程.pdf",
@@ -64,15 +64,15 @@ const DEFAULT_PROJECTS = [
   },
   {
     "id": "adapt-gear",
-    "title": "Adapt Gear 運動裝備顧問與數據分析系統",
+    "title": "Adapt Gear 運動裝備顧問系統",
     "semester": "114-1 核心專案",
     "category": "course",
-    "description": "智慧型運動裝備顧問系統，結合跑者姿態、公路車踩踏力道與重心分布多感測器數據分析，利用機器學習提供客製化的裝備建議與設定調整。",
-    "details": "<h3>智慧運動數據化與裝備匹配</h3><p>本專案旨在透過物聯網與數據分析，為運動愛好者改善踩踏姿態並尋找最佳器材設定，解決因設定不當（如公路車座墊高度錯誤、跑鞋避震不足）導致的運動傷害。</p><h3>核心實作細節</h3><ul><li><strong>多感測數據採集</strong>：收集自行車踏頻、騎乘者坐姿重心偏移量，以及跑步時足底壓力點的動態變化。</li><li><strong>機器學習預測（Python Scikit-Learn）</strong>：進行特徵工程，將時間序列的姿態數據進行傅立葉轉換提取特徵頻率，並利用隨機森林（Random Forest）與 SVM 模型，對使用者的踩踏效能進行分類，進一步演算出後照鏡與車身設定的最佳建議。</li></ul>",
+    "description": "運動與戶外行程裝備建議系統，根據不同的行程類型與地點條件，提供對應的攜帶裝備建議清單。",
+    "details": "<h3>依據行程與地點提供裝備建議</h3><p>本專案針對不同運動與戶外活動的準備需求，設計一套裝備顧問系統，協助使用者依實際情境快速整理應攜帶的裝備。</p><h3>核心功能</h3><ul><li><strong>行程類型與地點判斷</strong>：根據使用者選擇的行程類型與目的地條件，整理對應的裝備需求。</li><li><strong>客製化攜帶建議</strong>：輸出相應的攜帶裝備建議清單，減少行前遺漏或裝備準備不足的情況。</li></ul>",
     "githubUrl": "https://github.com/BrianChuan",
     "videoUrl": "https://youtu.be/ruAyYM8yXS8",
     "reportUrl": "",
-    "tags": ["Python", "Scikit-Learn", "IoT Data", "Feature Engineering"]
+    "tags": ["Python", "Equipment Advisor", "Course Project"]
   },
   {
     "id": "digital-system-design",
@@ -80,7 +80,7 @@ const DEFAULT_PROJECTS = [
     "semester": "113-2 專業課程",
     "category": "course",
     "description": "硬體描述語言與數位邏輯電路設計。實作模組化乘法器、有限狀態機（FSM）時脈控制電路，並於 FPGA 開發板上完成硬體測試與佈署。",
-    "details": "<h3>Verilog 電路描述與邏輯優化</h3><p>深入數位系統設計之實務。包含設計可參數化配置的管線化（Pipelined）乘法器，並透過 ModelSim 進行精準的時脈波形模擬。在實體 FPGA 佈署上，進行了時序約束（Time Constraints）調校，避免電路發生 Setup/Hold Time violation，穩固硬體底層通訊基礎。</p>",
+    "details": "<h3>Verilog 電路描述與邏輯優化</h3><p>深入數位系統設計之實務。包含設計可參數化配置的管線化（Pipelined）乘法器，並透過 ModelSim 進行時脈波形模擬。</p>",
     "githubUrl": "https://github.com/BrianChuan",
     "videoUrl": "https://youtu.be/7k81M81tYGI",
     "reportUrl": "",
@@ -149,12 +149,132 @@ const DEFAULT_PROJECTS = [
 ];
 
 document.addEventListener("DOMContentLoaded", () => {
+  initThemeToggle();
+  initQuickActions();
   initProjects();
   initTerminal();
   initFilters();
+  initViewModeAndExpand();
   initFocusToggle();
+  initBlogPanelNavAndSwipe();
   initCustomScrollSpy();
 });
+
+/* ==========================================================================
+   0. Toast, Copy, Share & Dark/Light Theme Helpers
+   ========================================================================== */
+let uxToastTimer = null;
+function showUxToast(message) {
+  const toast = document.getElementById("uxToast");
+  if (!toast) return;
+  toast.textContent = message;
+  toast.classList.add("show");
+  clearTimeout(uxToastTimer);
+  uxToastTimer = setTimeout(() => {
+    toast.classList.remove("show");
+  }, 2300);
+}
+
+function copyToClipboard(text, successMessage) {
+  if (navigator.clipboard && window.isSecureContext) {
+    navigator.clipboard.writeText(text).then(() => {
+      showUxToast(successMessage);
+    }).catch(() => {
+      fallbackCopyText(text, successMessage);
+    });
+  } else {
+    fallbackCopyText(text, successMessage);
+  }
+}
+
+function fallbackCopyText(text, successMessage) {
+  const ta = document.createElement("textarea");
+  ta.value = text;
+  ta.style.position = "fixed";
+  ta.style.opacity = "0";
+  document.body.appendChild(ta);
+  ta.select();
+  try {
+    document.execCommand("copy");
+    showUxToast(successMessage);
+  } catch (e) {}
+  document.body.removeChild(ta);
+}
+
+function initThemeToggle() {
+  function syncThemeControls() {
+    const current = document.documentElement.getAttribute("data-theme") || "light";
+    const isDark = current === "dark";
+    const mobileBtn = document.getElementById("mobileThemeToggle");
+    if (mobileBtn) {
+      mobileBtn.innerHTML = isDark ? '<i class="fas fa-sun"></i>' : '<i class="fas fa-moon"></i>';
+      mobileBtn.setAttribute("aria-label", isDark ? "切換為淺色主題" : "切換為深色主題");
+    }
+    const desktopBtn = document.getElementById("desktopThemeToggle");
+    if (desktopBtn) {
+      desktopBtn.innerHTML = isDark
+        ? '<i class="fas fa-sun me-1"></i> <span id="desktopThemeLabel">淺色模式</span>'
+        : '<i class="fas fa-moon me-1"></i> <span id="desktopThemeLabel">深色模式</span>';
+    }
+    const meta = document.getElementById("metaThemeColor");
+    if (meta) {
+      meta.setAttribute("content", isDark ? "#0b1220" : "#2c3e50");
+    }
+  }
+
+  function toggleTheme() {
+    const current = document.documentElement.getAttribute("data-theme") || "light";
+    const next = current === "dark" ? "light" : "dark";
+    document.documentElement.setAttribute("data-theme", next);
+    try {
+      localStorage.setItem("brian_portfolio_theme", next);
+    } catch (e) {}
+    syncThemeControls();
+    showUxToast(next === "dark" ? "已切換為深色模式" : "已切換為淺色模式");
+  }
+
+  syncThemeControls();
+  const mobileBtn = document.getElementById("mobileThemeToggle");
+  const desktopBtn = document.getElementById("desktopThemeToggle");
+  if (mobileBtn) mobileBtn.addEventListener("click", toggleTheme);
+  if (desktopBtn) desktopBtn.addEventListener("click", toggleTheme);
+}
+
+function initQuickActions() {
+  const copyEmailBtn = document.getElementById("copyEmailBtn");
+  if (copyEmailBtn) {
+    copyEmailBtn.addEventListener("click", () => {
+      copyToClipboard("0103.brian@gmail.com", "已複製 Email：0103.brian@gmail.com");
+    });
+  }
+
+  function triggerShare() {
+    const shareData = {
+      title: document.title,
+      text: "謝進權 Brian — 個人簡歷與專案作品集",
+      url: window.location.href.split("#")[0]
+    };
+    if (navigator.share) {
+      navigator.share(shareData).catch(() => {});
+    } else {
+      copyToClipboard(shareData.url, "已複製個人簡歷連結");
+    }
+  }
+
+  const shareResumeBtn = document.getElementById("shareResumeBtn");
+  const mobileShareBtn = document.getElementById("mobileShareBtn");
+  if (shareResumeBtn) shareResumeBtn.addEventListener("click", triggerShare);
+  if (mobileShareBtn) mobileShareBtn.addEventListener("click", triggerShare);
+
+  document.querySelectorAll(".cred-copy-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const cred = btn.getAttribute("data-cred");
+      if (cred) {
+        copyToClipboard(cred, `已複製 Credential ID：${cred}`);
+      }
+    });
+  });
+}
 
 /* ==========================================================================
    1. Projects Loading & Rendering
@@ -178,49 +298,84 @@ async function initProjects() {
       projects = DEFAULT_PROJECTS;
     }
   }
+  updateFilterCounts();
   renderProjects();
 }
 
 let currentFilter = "all";
 let currentFocus = "all";
+let viewMode = "cards"; // "cards" | "compact"
+let mobileProjectsExpanded = false;
+const MOBILE_INITIAL_PROJECT_COUNT = 4;
 
-function renderProjects() {
-  const grid = document.getElementById("projectsGrid");
-  if (!grid) return;
-  grid.innerHTML = "";
+function getFilteredProjects() {
+  const softwareTags = ['FastAPI', 'PHP', 'RAG', 'Line Bot', 'Python', 'Web App', 'HTML5 Canvas', 'Java', 'Groq'];
+  const hardwareTags = ['STM32', 'Raspberry Pi', 'Verilog', 'FPGA', 'AGV', 'Embedded', 'MCU', 'PID Control', 'IoT'];
 
-  let filteredProjects = projects.filter(p => {
+  let list = projects.filter(p => {
     if (currentFilter === "all") return true;
     return p.category === currentFilter;
   });
 
-  const softwareTags = ['FastAPI', 'PHP', 'RAG', 'Line Bot', 'Python', 'Web App', 'HTML5 Canvas', 'Java', 'Groq'];
-  const hardwareTags = ['STM32', 'Raspberry Pi', 'Verilog', 'FPGA', 'AGV', 'Embedded', 'MCU', 'PID Control', 'IoT'];
-
-  // Sort and highlight based on focus
   if (currentFocus !== "all") {
     const targetTags = currentFocus === "software" ? softwareTags : hardwareTags;
-    filteredProjects.sort((a, b) => {
+    list.sort((a, b) => {
       const aMatch = (a.tags || []).some(t => targetTags.some(target => t.includes(target))) ? 1 : 0;
       const bMatch = (b.tags || []).some(t => targetTags.some(target => t.includes(target))) ? 1 : 0;
       return bMatch - aMatch;
     });
   }
+  return list;
+}
 
-  filteredProjects.forEach(project => {
+function updateFilterCounts() {
+  document.querySelectorAll(".filter-btn").forEach((btn) => {
+    const filter = btn.getAttribute("data-filter");
+    const baseLabel = btn.getAttribute("data-label") || btn.textContent.trim();
+    const count = filter === "all"
+      ? projects.length
+      : projects.filter(p => p.category === filter).length;
+    btn.innerHTML = `<span>${baseLabel}</span><span class="filter-count-badge">${count}</span>`;
+  });
+}
+
+function renderProjects() {
+  const grid = document.getElementById("projectsGrid");
+  if (!grid) return;
+  grid.innerHTML = "";
+  grid.classList.toggle("compact-view", viewMode === "compact");
+
+  const filteredProjects = getFilteredProjects();
+  const isMobileViewport = window.innerWidth < 768;
+  const shouldLimitMobile =
+    isMobileViewport &&
+    currentFilter === "all" &&
+    viewMode === "cards" &&
+    filteredProjects.length > MOBILE_INITIAL_PROJECT_COUNT;
+
+  const visibleProjects = (shouldLimitMobile && !mobileProjectsExpanded)
+    ? filteredProjects.slice(0, MOBILE_INITIAL_PROJECT_COUNT)
+    : filteredProjects;
+
+  const softwareTags = ['FastAPI', 'PHP', 'RAG', 'Line Bot', 'Python', 'Web App', 'HTML5 Canvas', 'Java', 'Groq'];
+  const hardwareTags = ['STM32', 'Raspberry Pi', 'Verilog', 'FPGA', 'AGV', 'Embedded', 'MCU', 'PID Control', 'IoT'];
+
+  visibleProjects.forEach(project => {
     const card = document.createElement("div");
     card.className = "project-card";
     card.setAttribute("data-id", project.id);
+    card.setAttribute("tabindex", "0");
+    card.setAttribute("role", "button");
+    card.setAttribute("aria-label", `開啟專案詳情：${project.title}`);
     
     // Opacity based on focus
     if (currentFocus !== "all") {
-        const isSoftware = (project.tags || []).some(t => softwareTags.some(target => t.includes(target)));
-        const isHardware = (project.tags || []).some(t => hardwareTags.some(target => t.includes(target)));
-        if (currentFocus === "software" && !isSoftware) card.style.opacity = "0.35";
-        if (currentFocus === "hardware" && !isHardware) card.style.opacity = "0.35";
+      const isSoftware = (project.tags || []).some(t => softwareTags.some(target => t.includes(target)));
+      const isHardware = (project.tags || []).some(t => hardwareTags.some(target => t.includes(target)));
+      if (currentFocus === "software" && !isSoftware) card.style.opacity = "0.35";
+      if (currentFocus === "hardware" && !isHardware) card.style.opacity = "0.35";
     }
     
-    // Category mapping for new "contest" category
     let categoryClass = "course";
     let categoryText = "課程專案";
     if (project.category === "side-project") {
@@ -235,13 +390,13 @@ function renderProjects() {
     // Links HTML
     let linksHtml = "";
     if (project.githubUrl) {
-      linksHtml += `<a href="${project.githubUrl}" target="_blank" class="project-link-btn" title="GitHub"><i class="fab fa-github"></i></a>`;
+      linksHtml += `<a href="${project.githubUrl}" target="_blank" rel="noopener noreferrer" class="project-link-btn" title="GitHub"><i class="fab fa-github"></i></a>`;
     }
     if (project.videoUrl) {
-      linksHtml += `<a href="${project.videoUrl}" target="_blank" class="project-link-btn" title="影片展示"><i class="fas fa-play"></i></a>`;
+      linksHtml += `<a href="${project.videoUrl}" target="_blank" rel="noopener noreferrer" class="project-link-btn" title="影片展示"><i class="fas fa-play"></i></a>`;
     }
     if (project.reportUrl) {
-      linksHtml += `<a href="${project.reportUrl}" target="_blank" class="project-link-btn" title="專案報告"><i class="fas fa-file-pdf"></i></a>`;
+      linksHtml += `<a href="${project.reportUrl}" target="_blank" rel="noopener noreferrer" class="project-link-btn" title="專案報告"><i class="fas fa-file-pdf"></i></a>`;
     }
 
     // Extract YouTube ID for Cover Image
@@ -250,18 +405,23 @@ function renderProjects() {
     if (youtubeId) {
       coverHtml = `
         <div class="project-card-cover">
-          <img src="https://img.youtube.com/vi/${youtubeId}/mqdefault.jpg" alt="${project.title}">
+          <img src="https://img.youtube.com/vi/${youtubeId}/mqdefault.jpg" alt="${project.title}" loading="lazy">
           <div class="video-play-indicator"><i class="fas fa-play-circle"></i> 影音介紹</div>
         </div>
       `;
     } else {
-      // Determine demo image based on tags
       const isHardware = (project.tags || []).some(t => ['STM32', 'Raspberry Pi', 'Robotics', 'AGV', 'Verilog', 'FPGA'].includes(t) || t.includes('Pi'));
       const demoImgUrl = isHardware ? 'assets/img/demo-robotics.png' : 'assets/img/demo-coding.png';
+      const bannerIcon = isHardware ? 'fa-microchip' : 'fa-code';
+      const leadTag = (project.tags && project.tags[0]) ? project.tags[0] : categoryText;
       coverHtml = `
-        <div class="project-card-cover">
-          <img src="${demoImgUrl}" alt="${project.title}" style="opacity: 0.8; filter: grayscale(20%);">
+        <div class="project-card-cover demo-fallback-cover">
+          <img src="${demoImgUrl}" alt="${project.title}" loading="lazy" style="opacity: 0.8; filter: grayscale(20%);">
           <div class="video-play-indicator" style="background: rgba(44, 62, 80, 0.7);"><i class="fas fa-image"></i> 示意圖 (Demo)</div>
+        </div>
+        <div class="project-compact-banner" aria-hidden="true">
+          <span class="project-compact-banner-left"><i class="fas ${bannerIcon}"></i> ${leadTag}</span>
+          <span><i class="fas fa-book-open"></i> 專題紀錄</span>
         </div>
       `;
     }
@@ -277,20 +437,45 @@ function renderProjects() {
       <div class="project-tags">
         ${tagsHtml}
       </div>
-      ${linksHtml ? `<div class="project-links">${linksHtml}</div>` : ''}
+      <div class="project-footer">
+        ${linksHtml ? `<div class="project-links">${linksHtml}</div>` : '<div></div>'}
+        <span class="project-read-more">查看詳情 <i class="fas fa-arrow-right"></i></span>
+      </div>
     `;
 
-    // Click handler for opening the blog post style detail panel
     card.addEventListener("click", (e) => {
-      // Ignore click if user clicked directly on links
       if (e.target.closest(".project-links")) {
         return;
       }
       openProjectBlog(project.id);
     });
 
+    card.addEventListener("keydown", (e) => {
+      if ((e.key === "Enter" || e.key === " ") && !e.target.closest(".project-links")) {
+        e.preventDefault();
+        openProjectBlog(project.id);
+      }
+    });
+
     grid.appendChild(card);
   });
+
+  // Update mobile Expand / Collapse button
+  const expandWrap = document.getElementById("projectsExpandWrap");
+  const expandBtn = document.getElementById("toggleMoreProjectsBtn");
+  if (expandWrap && expandBtn) {
+    if (shouldLimitMobile) {
+      const remaining = filteredProjects.length - MOBILE_INITIAL_PROJECT_COUNT;
+      expandWrap.style.display = "block";
+      if (mobileProjectsExpanded) {
+        expandBtn.innerHTML = `<span>收合至精選 ${MOBILE_INITIAL_PROJECT_COUNT} 個專案</span> <i class="fas fa-chevron-up"></i>`;
+      } else {
+        expandBtn.innerHTML = `<span>展開其餘 ${remaining} 個專案 (共 ${filteredProjects.length} 個)</span> <i class="fas fa-chevron-down"></i>`;
+      }
+    } else {
+      expandWrap.style.display = "none";
+    }
+  }
 }
 
 function initFilters() {
@@ -300,8 +485,55 @@ function initFilters() {
       buttons.forEach(b => b.classList.remove("active"));
       btn.classList.add("active");
       currentFilter = btn.getAttribute("data-filter");
+      btn.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
+      renderProjects();
+
+      const projectsSection = document.getElementById("projects");
+      if (projectsSection) {
+        const rect = projectsSection.getBoundingClientRect();
+        if (rect.top < -80) {
+          projectsSection.scrollIntoView({ behavior: "smooth", block: "start" });
+        }
+      }
+    });
+  });
+}
+
+function initViewModeAndExpand() {
+  const viewBtn = document.getElementById("viewModeToggle");
+  if (viewBtn) {
+    viewBtn.addEventListener("click", () => {
+      viewMode = viewMode === "cards" ? "compact" : "cards";
+      const isCompact = viewMode === "compact";
+      viewBtn.classList.toggle("active", isCompact);
+      viewBtn.innerHTML = isCompact
+        ? '<i class="fas fa-th-large"></i> <span>圖卡模式</span>'
+        : '<i class="fas fa-list-ul"></i> <span>精簡列表</span>';
       renderProjects();
     });
+  }
+
+  const expandBtn = document.getElementById("toggleMoreProjectsBtn");
+  if (expandBtn) {
+    expandBtn.addEventListener("click", () => {
+      mobileProjectsExpanded = !mobileProjectsExpanded;
+      renderProjects();
+      if (!mobileProjectsExpanded) {
+        const projectsSection = document.getElementById("projects");
+        if (projectsSection) {
+          projectsSection.scrollIntoView({ behavior: "smooth", block: "start" });
+        }
+      }
+    });
+  }
+
+  let wasMobile = window.innerWidth < 768;
+  window.addEventListener("resize", () => {
+    const nowMobile = window.innerWidth < 768;
+    if (nowMobile !== wasMobile) {
+      wasMobile = nowMobile;
+      renderProjects();
+    }
   });
 }
 
@@ -316,11 +548,16 @@ function initFocusToggle() {
 }
 
 /* ==========================================================================
-   2. Interactive Terminal CLI
+   2. Interactive Terminal CLI (Mobile Collapsible & Touch-Safe Input)
    ========================================================================== */
 function initTerminal() {
   const input = document.getElementById("terminalInput");
   const output = document.getElementById("terminalOutput");
+  const wrapper = document.getElementById("terminalWrapper");
+  const container = document.getElementById("terminalContainer");
+  const mobileToggle = document.getElementById("terminalMobileToggle");
+  const foldBtn = document.getElementById("terminalFoldBtn");
+  const promptRow = document.getElementById("terminalPromptRow");
   if (!input || !output) return;
 
   output.innerHTML = `
@@ -328,6 +565,39 @@ function initTerminal() {
     <p>Type <span style="color:#8e6e66">help</span> to list available commands or click shortcut buttons below.</p>
     <br>
   `;
+
+  function setTerminalMobileExpanded(expanded) {
+    if (!wrapper || !container || !mobileToggle) return;
+    wrapper.classList.toggle("expanded", expanded);
+    container.classList.toggle("mobile-collapsed", !expanded);
+    mobileToggle.setAttribute("aria-expanded", expanded ? "true" : "false");
+  }
+
+  if (mobileToggle) {
+    mobileToggle.addEventListener("click", () => setTerminalMobileExpanded(true));
+  }
+  if (foldBtn) {
+    foldBtn.addEventListener("click", () => {
+      input.blur();
+      setTerminalMobileExpanded(false);
+    });
+  }
+
+  // Prevent accidental virtual keyboard popup on mobile touch scrolls; unlock on intentional tap
+  const isCoarsePointer = window.matchMedia && window.matchMedia("(pointer: coarse)").matches;
+  if (isCoarsePointer) {
+    input.setAttribute("readonly", "readonly");
+    const unlockInput = () => {
+      if (input.hasAttribute("readonly")) {
+        input.removeAttribute("readonly");
+        input.focus();
+      }
+    };
+    if (promptRow) promptRow.addEventListener("click", unlockInput);
+    input.addEventListener("blur", () => {
+      input.setAttribute("readonly", "readonly");
+    });
+  }
 
   input.addEventListener("keydown", (e) => {
     if (e.key === "Enter") {
@@ -374,22 +644,22 @@ function executeCommand(cmd) {
     case "about":
       responseLine.innerHTML = `
         <p style="color:#8e6e66">謝進權 (Brian Hsieh)</p>
-        <p>臺北科技大學 電子工程系 (2022 - 2026)</p>
-        <p>一位對知識抱持高度熱情，具備軟硬體整合能力的工程師。曾實習於桃園捷運數位發展中心，協助資料庫維護與網頁/App開發，並獲得多次國際及全國機器人足球競賽佳績。</p>
+        <p>臺北科技大學 電子工程系 畢業 (2022 - 2026)，目前服役中</p>
+        <p>一位對知識抱持高度熱情，具備軟硬體整合能力的工程師。曾實習於桃園捷運數位發展中心，協助資料庫維護與網頁開發，並獲得多次國際及全國機器人足球競賽佳績。</p>
       `;
       break;
     case "skills":
       responseLine.innerHTML = `
-        <p><span style="color:#8e6e66">Programming Languages:</span> C, C++, Python, Java, Verilog, HTML/CSS/JavaScript</p>
-        <p><span style="color:#8e6e66">Tools & Platforms:</span> Git/GitHub, STM32, FPGA, Jupyter Notebook, SQL, Linux</p>
-        <p><span style="color:#8e6e66">Certificates:</span> AMA Advanced Microcontroller, iPAS AI Planner (Level 1), Computer Hardware Repair (Class C)</p>
+        <p><span style="color:#8e6e66">Programming Languages:</span> Python, C, C++, Java, HTML/CSS</p>
+        <p><span style="color:#8e6e66">Tools & Platforms:</span> Git, GitHub</p>
+        <p><span style="color:#8e6e66">Certificates:</span> iPAS Information Security Engineer (Beginner), iPAS AI Application Planner (Beginner), AMA Advanced Microcontroller, Computer Hardware Repair (Class C)</p>
       `;
       break;
     case "projects":
       responseLine.innerHTML = `
-        <p><span style="color:#ef4444">[競賽]</span> TRIZ 機車安全研究 - NTUT Competition 2nd Place</p>
-        <p><span style="color:#f59e0b">[競賽]</span> WRO 自主足球機器人 - Multi-sensor control loop</p>
-        <p><span style="color:#3b82f6">[課程]</span> 數位保鏢系統 - Real-time Kalman security detector</p>
+        <p><span style="color:#ef4444">[競賽]</span> TRIZ機車安全研究 - NTUT Competition 2nd Place</p>
+        <p><span style="color:#f59e0b">[競賽]</span> WRO 自主足球機器人 - EV3 multi-sensor & PID control</p>
+        <p><span style="color:#3b82f6">[課程]</span> AI心情食堂「呷飽沒!!!?」- RAG & LLM food recommender</p>
         <p><span style="color:#10b981">[個人]</span> 武嶺 KOM 證書製作工具 - Side Project (Canvas generator)</p>
         <p>Type <span style="color:#8e6e66">projects</span> filter on the portfolio grid below to explore more!</p>
       `;
@@ -415,14 +685,43 @@ function executeCommand(cmd) {
 }
 
 /* ==========================================================================
-   3. Blog-style Project Details Panel (Slide-over presentation)
+   3. Blog-style Project Details Panel (Slide-over + Prev/Next + Swipe-to-Close)
    ========================================================================== */
+let blogHistoryPushed = false;
+let lastFocusedElement = null;
+let currentBlogProjectId = null;
+
 window.openProjectBlog = function(id) {
   const project = projects.find(p => p.id === id);
   if (!project) return;
 
+  const panel = document.getElementById("projectBlogPanel");
+  const wasOpen = panel && panel.classList.contains("show");
+  if (!wasOpen) {
+    lastFocusedElement = document.activeElement;
+  }
+  currentBlogProjectId = id;
+
+  // If navigating on mobile beyond initial 4, expand grid in background so return position exists
+  const activeList = getFilteredProjects();
+  const idx = activeList.findIndex(p => p.id === id);
+  if (idx >= MOBILE_INITIAL_PROJECT_COUNT && !mobileProjectsExpanded) {
+    mobileProjectsExpanded = true;
+    renderProjects();
+  }
+
   document.getElementById("blogProjectTitle").innerText = project.title;
   document.getElementById("blogProjectSemester").innerText = project.semester;
+
+  const indexBadge = document.getElementById("blogProjectIndex");
+  if (indexBadge && idx !== -1) {
+    indexBadge.innerText = `${idx + 1} / ${activeList.length}`;
+  }
+
+  const prevBtn = document.getElementById("blogPrevBtn");
+  const nextBtn = document.getElementById("blogNextBtn");
+  if (prevBtn) prevBtn.disabled = idx <= 0;
+  if (nextBtn) nextBtn.disabled = idx === -1 || idx >= activeList.length - 1;
   
   let categoryText = "課程專案";
   let categoryClass = "course";
@@ -457,21 +756,160 @@ window.openProjectBlog = function(id) {
   const linksEl = document.getElementById("blogProjectLinks");
   linksEl.innerHTML = "";
   if (project.githubUrl) {
-    linksEl.innerHTML += `<a href="${project.githubUrl}" target="_blank" class="btn btn-outline-dark me-2 mb-2" style="border-color:var(--border-color); color:var(--text-primary);"><i class="fab fa-github"></i> GitHub 連結</a>`;
+    linksEl.innerHTML += `<a href="${project.githubUrl}" target="_blank" rel="noopener noreferrer" class="btn btn-outline-dark me-2 mb-2"><i class="fab fa-github"></i> GitHub 連結</a>`;
   }
   if (project.reportUrl) {
-    linksEl.innerHTML += `<a href="${project.reportUrl}" target="_blank" class="btn btn-outline-dark me-2 mb-2" style="border-color:var(--border-color); color:var(--text-primary);"><i class="fas fa-file-pdf"></i> 專案報告</a>`;
+    linksEl.innerHTML += `<a href="${project.reportUrl}" target="_blank" rel="noopener noreferrer" class="btn btn-outline-dark me-2 mb-2"><i class="fas fa-file-pdf"></i> 專案報告</a>`;
   }
 
-  document.getElementById("projectBlogPanel").classList.add("show");
+  panel.style.transform = "";
+  panel.classList.remove("swiping");
+  panel.classList.add("show");
+  panel.setAttribute("aria-hidden", "false");
+  document.documentElement.classList.add("blog-open");
   document.querySelector(".blog-panel-container").scrollTop = 0;
+
+  if (!wasOpen && window.history && typeof window.history.pushState === "function") {
+    try {
+      window.history.pushState({ projectBlogOpen: true, projectId: id }, "");
+      blogHistoryPushed = true;
+    } catch (e) {
+      blogHistoryPushed = false;
+    }
+  } else if (wasOpen && blogHistoryPushed && window.history && typeof window.history.replaceState === "function") {
+    try {
+      window.history.replaceState({ projectBlogOpen: true, projectId: id }, "");
+    } catch (e) {}
+  }
 };
 
-window.closeProjectBlog = function() {
+function navigateBlogAdjacent(direction) {
+  if (!currentBlogProjectId) return;
+  const activeList = getFilteredProjects();
+  const idx = activeList.findIndex(p => p.id === currentBlogProjectId);
+  if (idx === -1) return;
+  const targetIdx = idx + direction;
+  if (targetIdx >= 0 && targetIdx < activeList.length) {
+    window.openProjectBlog(activeList[targetIdx].id);
+  }
+}
+
+function initBlogPanelNavAndSwipe() {
+  const prevBtn = document.getElementById("blogPrevBtn");
+  const nextBtn = document.getElementById("blogNextBtn");
+  if (prevBtn) prevBtn.addEventListener("click", () => navigateBlogAdjacent(-1));
+  if (nextBtn) nextBtn.addEventListener("click", () => navigateBlogAdjacent(1));
+
+  const panel = document.getElementById("projectBlogPanel");
+  if (!panel) return;
+
+  let startX = 0;
+  let startY = 0;
+  let currentDx = 0;
+  let tracking = false;
+  let swipingHorizontal = false;
+
+  panel.addEventListener("touchstart", (e) => {
+    if (!panel.classList.contains("show") || e.touches.length !== 1) return;
+    if (e.target.closest("pre, table, iframe")) return;
+    startX = e.touches[0].clientX;
+    startY = e.touches[0].clientY;
+    currentDx = 0;
+    tracking = true;
+    swipingHorizontal = false;
+  }, { passive: true });
+
+  panel.addEventListener("touchmove", (e) => {
+    if (!tracking || e.touches.length !== 1) return;
+    const dx = e.touches[0].clientX - startX;
+    const dy = e.touches[0].clientY - startY;
+
+    if (!swipingHorizontal) {
+      if (Math.abs(dy) > Math.abs(dx) && Math.abs(dy) > 10) {
+        tracking = false;
+        return;
+      }
+      if (dx > 14 && dx > Math.abs(dy) * 1.25) {
+        swipingHorizontal = true;
+        panel.classList.add("swiping");
+      }
+    }
+
+    if (swipingHorizontal) {
+      currentDx = Math.max(0, dx);
+      panel.style.transform = `translateX(${currentDx}px)`;
+    }
+  }, { passive: true });
+
+  function finishTouch() {
+    if (!tracking) return;
+    tracking = false;
+    if (swipingHorizontal) {
+      panel.classList.remove("swiping");
+      panel.style.transform = "";
+      if (currentDx > 85) {
+        window.closeProjectBlog(false);
+      }
+    }
+    swipingHorizontal = false;
+    currentDx = 0;
+  }
+
+  panel.addEventListener("touchend", finishTouch, { passive: true });
+  panel.addEventListener("touchcancel", finishTouch, { passive: true });
+}
+
+function hideProjectBlogDom() {
   const iframe = document.getElementById("blogIframeVideo");
   if (iframe) iframe.src = ""; // Stop video playback
-  document.getElementById("projectBlogPanel").classList.remove("show");
+  const panel = document.getElementById("projectBlogPanel");
+  if (panel) {
+    panel.style.transform = "";
+    panel.classList.remove("swiping");
+    panel.classList.remove("show");
+    panel.setAttribute("aria-hidden", "true");
+  }
+  currentBlogProjectId = null;
+  document.documentElement.classList.remove("blog-open");
+  if (lastFocusedElement && typeof lastFocusedElement.focus === "function") {
+    lastFocusedElement.focus();
+    lastFocusedElement = null;
+  }
+}
+
+window.closeProjectBlog = function(fromPopState) {
+  const panel = document.getElementById("projectBlogPanel");
+  if (!panel || !panel.classList.contains("show")) return;
+
+  if (!fromPopState && blogHistoryPushed && window.history && typeof window.history.back === "function") {
+    blogHistoryPushed = false;
+    hideProjectBlogDom();
+    window.history.back();
+    return;
+  }
+
+  blogHistoryPushed = false;
+  hideProjectBlogDom();
 };
+
+window.addEventListener("popstate", () => {
+  const panel = document.getElementById("projectBlogPanel");
+  if (panel && panel.classList.contains("show")) {
+    window.closeProjectBlog(true);
+  }
+});
+
+document.addEventListener("keydown", (e) => {
+  const panel = document.getElementById("projectBlogPanel");
+  if (!panel || !panel.classList.contains("show")) return;
+  if (e.key === "Escape") {
+    window.closeProjectBlog(false);
+  } else if (e.key === "ArrowLeft") {
+    navigateBlogAdjacent(-1);
+  } else if (e.key === "ArrowRight") {
+    navigateBlogAdjacent(1);
+  }
+});
 
 // Helper: Extracts 11-char Video ID from YouTube link
 function getYoutubeId(url) {
@@ -499,11 +937,13 @@ function getYoutubeEmbedUrl(url) {
 }
 
 /* ==========================================================================
-   4. Lightweight Custom ScrollSpy for SideNav Highlighting
+   4. Custom ScrollSpy (SideNav + Mobile Bottom Tab Bar + Reading Progress)
    ========================================================================== */
 function initCustomScrollSpy() {
   const navLinks = document.querySelectorAll("#sideNav .nav-link");
+  const bottomTabs = document.querySelectorAll("#mobileBottomNav .mobile-tab-item[data-section]");
   const sections = document.querySelectorAll(".resume-section");
+  const progressBar = document.getElementById("readingProgressBar");
 
   function spy() {
     let currentId = "";
@@ -530,9 +970,27 @@ function initCustomScrollSpy() {
           link.classList.add("active");
         }
       });
+
+      bottomTabs.forEach(tab => {
+        tab.classList.toggle("active", tab.getAttribute("data-section") === currentId);
+      });
+    }
+
+    if (progressBar) {
+      const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+      const ratio = docHeight > 0 ? Math.min(1, Math.max(0, window.scrollY / docHeight)) : 0;
+      progressBar.style.transform = `scaleX(${ratio.toFixed(4)})`;
     }
   }
 
-  window.addEventListener("scroll", spy);
+  window.addEventListener("scroll", spy, { passive: true });
+  window.addEventListener("resize", spy, { passive: true });
   spy();
+  setTimeout(() => {
+    if (window.bootstrap && window.bootstrap.ScrollSpy) {
+      const existingSpy = window.bootstrap.ScrollSpy.getInstance(document.body);
+      if (existingSpy) existingSpy.dispose();
+    }
+    spy();
+  }, 50);
 }

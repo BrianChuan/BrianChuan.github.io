@@ -2,11 +2,24 @@
 <html lang="zh-Hant">
     <head>
         <meta charset="utf-8" />
-        <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no" />
-        <meta name="description" content="Brian Hsieh's Portfolio & Resume. 電子工程與軟硬體整合工程師的個人網站與作品集。" />
+        <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no, viewport-fit=cover" />
+        <meta name="theme-color" content="#2c3e50" id="metaThemeColor" />
+        <meta name="description" content="Brian Hsieh's Portfolio & Resume. 專注於 AI 應用、資訊安全與軟硬體整合的個人網站與作品集。" />
         <meta name="author" content="Brian Hsieh" />
         <title>Brian Hsieh | Portfolio & Resume</title>
         <link rel="icon" type="image/x-icon" href="assets/img/favicon.ico" />
+        <script>
+            (function() {
+                try {
+                    var saved = localStorage.getItem('brian_portfolio_theme');
+                    var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+                    var theme = saved || (prefersDark ? 'dark' : 'light');
+                    document.documentElement.setAttribute('data-theme', theme);
+                    var meta = document.getElementById('metaThemeColor');
+                    if (meta) meta.setAttribute('content', theme === 'dark' ? '#0b1220' : '#2c3e50');
+                } catch (e) {}
+            })();
+        </script>
         <!-- Font Awesome icons-->
         <script src="https://use.fontawesome.com/releases/v6.3.0/js/all.js" crossorigin="anonymous"></script>
         <!-- Google fonts-->
@@ -17,27 +30,41 @@
         <!-- Custom Developer Dark/Light Theme -->
         <link href="css/custom-dark.css" rel="stylesheet" />
         <style>
-            /* Modern Glassmorphism & Aesthetics Overrides */
+            /* Modern Glassmorphism & Aesthetics Overrides (Theme-aware) */
             .glass-card {
-                background: rgba(255, 255, 255, 0.7) !important;
+                background: var(--glass-bg) !important;
                 backdrop-filter: blur(12px);
                 -webkit-backdrop-filter: blur(12px);
-                border: 1px solid rgba(255, 255, 255, 0.5) !important;
-                box-shadow: 0 8px 32px rgba(31, 38, 135, 0.05) !important;
+                border: 1px solid var(--glass-border) !important;
+                box-shadow: var(--glass-shadow) !important;
                 border-radius: 16px;
                 padding: 2rem;
-                transition: transform 0.3s ease, box-shadow 0.3s ease;
+                transition: transform 0.3s ease, box-shadow 0.3s ease, background-color 0.3s ease;
             }
-            .glass-card:hover {
-                transform: translateY(-5px);
-                box-shadow: 0 12px 40px rgba(31, 38, 135, 0.08) !important;
+            @media (hover: hover) {
+                .glass-card:hover {
+                    transform: translateY(-5px);
+                    box-shadow: var(--glass-shadow-hover) !important;
+                }
             }
             .resume-cover-header {
                 position: relative;
                 border-radius: 16px;
                 overflow: hidden;
-                box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+                box-shadow: 0 10px 30px rgba(0,0,0,0.12);
                 margin-bottom: 2rem;
+                min-height: 250px;
+                padding: 40px;
+            }
+            .resume-cover-header h2 {
+                font-size: clamp(1.25rem, 0.9rem + 2vw, 1.625rem);
+                line-height: 1.35;
+            }
+            .resume-cover-header .badge {
+                white-space: normal;
+                max-width: 100%;
+                text-align: left;
+                line-height: 1.4;
             }
             .cover-bg-image {
                 position: absolute;
@@ -48,7 +75,7 @@
             .cover-gradient-overlay {
                 position: absolute;
                 top: 0; left: 0; width: 100%; height: 100%;
-                background: linear-gradient(90deg, rgba(44, 62, 80, 0.9) 0%, rgba(44, 62, 80, 0.4) 100%);
+                background: linear-gradient(90deg, rgba(24, 34, 48, 0.92) 0%, rgba(24, 34, 48, 0.45) 100%);
                 z-index: 1;
             }
             .cover-text-content {
@@ -56,37 +83,97 @@
                 z-index: 2;
             }
             .resume-section-content {
-                background: rgba(255,255,255,0.4);
+                background: var(--section-surface-bg);
                 backdrop-filter: blur(20px);
+                -webkit-backdrop-filter: blur(20px);
                 border-radius: 24px;
                 padding: 3rem !important;
-                box-shadow: 0 8px 32px rgba(0,0,0,0.02);
-                border: 1px solid rgba(255,255,255,0.6);
+                box-shadow: var(--section-surface-shadow);
+                border: 1px solid var(--section-surface-border);
+                transition: background-color 0.3s ease, border-color 0.3s ease;
             }
             .timeline-item {
-                background: rgba(255, 255, 255, 0.6);
+                background: var(--timeline-bg);
                 border-radius: 16px;
                 padding: 1.5rem;
                 margin-bottom: 1.5rem;
                 border-left: 4px solid var(--accent-cyan);
-                box-shadow: 0 4px 15px rgba(0,0,0,0.02);
+                box-shadow: 0 4px 15px rgba(0,0,0,0.03);
+                transition: background-color 0.3s ease;
+            }
+
+            /* ---------- Mobile / tablet layout tuning ---------- */
+            @media (max-width: 991.98px) {
+                .resume-section-content {
+                    padding: 2rem !important;
+                }
+                #about h1 {
+                    font-size: clamp(2.25rem, 1.25rem + 6vw, 3.5rem);
+                    line-height: 1.1;
+                }
+            }
+            @media (max-width: 767.98px) {
+                .resume-section-content {
+                    padding: 1.25rem 1rem !important;
+                    border-radius: 16px;
+                }
+                .resume-cover-header {
+                    min-height: 0;
+                    padding: 22px 18px;
+                    margin-bottom: 1.25rem;
+                    border-radius: 14px;
+                }
+                .resume-cover-header .badge {
+                    font-size: 12px !important;
+                    padding: 6px 10px !important;
+                }
+                .resume-cover-header p {
+                    font-size: 0.95rem !important;
+                }
+                .glass-card,
+                .glass-card.p-4,
+                .card.p-4 {
+                    padding: 1.25rem !important;
+                }
+                .timeline-item {
+                    padding: 1.1rem 1rem;
+                }
             }
         </style>
     </head>
     <body id="page-top">
+        <!-- Top Reading Progress Bar -->
+        <div class="reading-progress-track" aria-hidden="true">
+            <div class="reading-progress-bar" id="readingProgressBar"></div>
+        </div>
+
         <!-- Navigation-->
         <nav class="navbar navbar-expand-lg navbar-dark bg-primary fixed-top" id="sideNav">
             <a class="navbar-brand js-scroll-trigger" href="#page-top">
                 <span class="d-block d-lg-none">謝進權 Brian</span>
                 <span class="d-none d-lg-block"><img class="img-fluid img-profile rounded-circle mx-auto mb-2" src="assets/img/profile.jpeg" alt="Brian Hsieh" /></span>
             </a>
-            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarResponsive" aria-controls="navbarResponsive" aria-expanded="false" aria-label="Toggle navigation"><span class="navbar-toggler-icon"></span></button>
+            <div class="d-flex align-items-center gap-1 ms-auto">
+                <button type="button" class="nav-utility-btn d-lg-none" id="mobileShareBtn" aria-label="分享個人簡歷" title="分享個人簡歷">
+                    <i class="fas fa-share-alt"></i>
+                </button>
+                <button type="button" class="nav-utility-btn d-lg-none" id="mobileThemeToggle" aria-label="切換深淺色主題" title="切換深淺色主題">
+                    <i class="fas fa-moon"></i>
+                </button>
+                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarResponsive" aria-controls="navbarResponsive" aria-expanded="false" aria-label="Toggle navigation"><span class="navbar-toggler-icon"></span></button>
+            </div>
             <div class="collapse navbar-collapse" id="navbarResponsive">
                 <ul class="navbar-nav">
                     <li class="nav-item"><a class="nav-link js-scroll-trigger" href="#about">About & Skills</a></li>
                     <li class="nav-item"><a class="nav-link js-scroll-trigger" href="#projects">Projects</a></li>
                     <li class="nav-item"><a class="nav-link js-scroll-trigger" href="#experience">Experience & Awards</a></li>
                     <li class="nav-item"><a class="nav-link js-scroll-trigger" href="#education">Education & Interests</a></li>
+                    <li class="nav-item mt-lg-2"><a class="nav-link" href="./index.html"><i class="fas fa-home me-1"></i> 返回門戶首頁</a></li>
+                    <li class="nav-item d-none d-lg-block mt-1">
+                        <button type="button" class="nav-link nav-theme-desktop-btn" id="desktopThemeToggle">
+                            <i class="fas fa-moon me-1"></i> <span id="desktopThemeLabel">深色模式</span>
+                        </button>
+                    </li>
                 </ul>
             </div>
         </nav>
@@ -99,11 +186,11 @@
                 <div class="resume-section-content">
                     
                     <!-- Cover image/video header for Resume -->
-                    <div class="resume-cover-header" style="min-height: 250px; padding: 40px;">
+                    <div class="resume-cover-header">
                         <img src="assets/img/demo-coding.png" class="cover-bg-image" alt="Demo Cover">
                         <div class="cover-gradient-overlay"></div>
                         <div class="cover-text-content d-flex flex-column justify-content-center h-100">
-                            <span class="badge bg-light text-dark mb-3" style="width: fit-content; font-size: 14px; padding: 8px 12px;">臺北科技大學電子工程系</span>
+                            <span class="badge bg-light text-dark mb-3" style="width: fit-content; font-size: 14px; padding: 8px 12px;">臺北科技大學電子工程系 畢業 · 服役中</span>
                             <h2 class="text-white mb-2" style="font-weight: 700; letter-spacing: 1px;">整合硬體與軟體，創造無限可能。</h2>
                             <p class="text-white-50 mb-0" style="font-size: 1.1rem; max-width: 600px;">Bridging the gap between embedded systems and modern software architecture.</p>
                         </div>
@@ -113,37 +200,51 @@
                         謝進權
                         <span class="text-primary">Brian</span>
                     </h1>
-                    <div class="subheading mb-4">
-                        📍 324 桃園市 平鎮區&nbsp;·&nbsp;
-                        <a href="mailto:0103.brian@gmail.com" class="text-primary">0103.brian@gmail.com</a>
+                    <div class="subheading mb-3 contact-subheading">
+                        <span>📍 324 桃園市 平鎮區&nbsp;·&nbsp;<a href="mailto:0103.brian@gmail.com" class="text-primary">0103.brian@gmail.com</a></span>
+                        <span class="contact-quick-actions">
+                            <button type="button" class="quick-action-chip" id="copyEmailBtn" aria-label="複製 Email 地址">
+                                <i class="far fa-copy"></i> 複製信箱
+                            </button>
+                            <button type="button" class="quick-action-chip" id="shareResumeBtn" aria-label="分享個人簡歷">
+                                <i class="fas fa-share-alt"></i> 分享履歷
+                            </button>
+                        </span>
                     </div>
-                    <p class="lead mb-4">具備北科大電子工程系背景，專攻軟硬體系統整合與嵌入式控制。擅長以 C/C++ 進行微控制器開發，以及以 Verilog/FPGA 進行數位電路設計，並具備 Python 數據分析與現代網頁全端開發能力。<br><br>
-                    多次於專案與全國機器人競賽中擔任 <b>Team Leader</b>，負責統籌軟硬體系統架構設計，並擅長排解跨域溝通障礙，確保專案如期高品質交付。擁有桃園大眾捷運公司實習經驗，主導便民報名系統之前後端整合，具備將技術落地解決真實痛點的實務經驗。</p>
+                    <p class="lead mb-4">具備北科大電子工程系背景，專注於 AI 應用、資訊安全與軟硬體系統整合。具備 C/C++ 微控制器開發與 Verilog 數位電路設計之實作經驗，以及 Python 數據分析能力，並能運用 AI 輔助工具完成網頁前後端實作。<br><br>
+                    多次於課程專題與機器人競賽中擔任主導角色 (<b>Team Leader</b>)，負責統籌軟硬體系統架構設計。<!-- TODO: 在此補充團隊協作／溝通的具體事例 -->擁有桃園大眾捷運公司實習經驗，參與便民報名系統之前後端開發。</p>
                     
-                    <!-- Terminal CLI Widget -->
-                    <div class="terminal-container mb-4">
-                        <div class="terminal-header">
-                            <div class="terminal-buttons">
-                                <span class="terminal-btn close"></span>
-                                <span class="terminal-btn minimize"></span>
-                                <span class="terminal-btn maximize"></span>
+                    <!-- Terminal CLI Widget (Collapsible on mobile to prevent scroll block & accidental keyboard) -->
+                    <div class="terminal-wrapper mb-4" id="terminalWrapper">
+                        <button type="button" class="terminal-mobile-toggle" id="terminalMobileToggle" aria-expanded="false" aria-controls="terminalContainer">
+                            <span class="terminal-toggle-label"><i class="fas fa-terminal"></i> 點擊展開互動終端機快速探索</span>
+                            <span class="terminal-toggle-badge" id="terminalToggleBadge">展開 <i class="fas fa-chevron-down"></i></span>
+                        </button>
+                        <div class="terminal-container mobile-collapsed" id="terminalContainer">
+                            <div class="terminal-header">
+                                <div class="terminal-buttons">
+                                    <span class="terminal-btn close"></span>
+                                    <span class="terminal-btn minimize"></span>
+                                    <span class="terminal-btn maximize"></span>
+                                </div>
+                                <span class="terminal-title">brian_hsieh@developer_shell:~</span>
+                                <button type="button" class="terminal-fold-btn" id="terminalFoldBtn" aria-label="收合終端機">收合 <i class="fas fa-chevron-up"></i></button>
                             </div>
-                            <span class="terminal-title">brian_hsieh@developer_shell:~</span>
-                        </div>
-                        <div class="terminal-body" id="terminalBody">
-                            <div id="terminalOutput"></div>
-                            <div class="terminal-prompt">
-                                <span class="terminal-prompt-symbol">guest@brianchuan:~$</span>
-                                <input type="text" class="terminal-input" id="terminalInput" placeholder="Type command..." autocomplete="off">
+                            <div class="terminal-body" id="terminalBody">
+                                <div id="terminalOutput"></div>
+                                <div class="terminal-prompt" id="terminalPromptRow">
+                                    <span class="terminal-prompt-symbol">guest@brianchuan:~$</span>
+                                    <input type="text" class="terminal-input" id="terminalInput" placeholder="點擊下方快捷鍵，或點此輸入指令..." autocomplete="off">
+                                </div>
                             </div>
-                        </div>
-                        <div class="terminal-shortcuts">
-                            <span class="terminal-shortcuts-title">快速探索:</span>
-                            <button class="terminal-shortcut-btn" data-cmd="about">about</button>
-                            <button class="terminal-shortcut-btn" data-cmd="skills">skills</button>
-                            <button class="terminal-shortcut-btn" data-cmd="projects">projects</button>
-                            <button class="terminal-shortcut-btn" data-cmd="contact">contact</button>
-                            <button class="terminal-shortcut-btn" data-cmd="clear">clear</button>
+                            <div class="terminal-shortcuts">
+                                <span class="terminal-shortcuts-title">快速探索:</span>
+                                <button type="button" class="terminal-shortcut-btn" data-cmd="about">about</button>
+                                <button type="button" class="terminal-shortcut-btn" data-cmd="skills">skills</button>
+                                <button type="button" class="terminal-shortcut-btn" data-cmd="projects">projects</button>
+                                <button type="button" class="terminal-shortcut-btn" data-cmd="contact">contact</button>
+                                <button type="button" class="terminal-shortcut-btn" data-cmd="clear">clear</button>
+                            </div>
                         </div>
                     </div>
 
@@ -164,10 +265,10 @@
                         
                         <div class="lead">
                             <ul style="padding-left: 20px; font-size: 15px;">
-                                <li class="mb-2"><b>嵌入式系統開發</b>：熟練於 STM32 物理按鍵、馬達中斷管理 (NVIC) 與邊緣硬體 C 語言驅動。</li>
-                                <li class="mb-2"><b>數位系統設計</b>：具備 Verilog 電路描述能力，能進行有限狀態機 (FSM) 電路與時脈限制調整。</li>
-                                <li class="mb-2"><b>前後端與資料庫</b>：具有實務 PHP 開發、資料庫維護、Grafana 維運數據監控與 SQL 效能查詢優化經驗。</li>
-                                <li class="mb-2"><b>AI 與科學計算</b>：擅長以 Python (Pandas, Scikit-Learn) 進行特徵工程設計與機器學習分類預測。</li>
+                                <li class="mb-2"><b>嵌入式系統開發</b>：具備 STM32 實體按鍵輸入、NVIC 中斷管理與 C 語言硬體驅動之實作經驗。</li>
+                                <li class="mb-2"><b>數位系統設計</b>：具備 Verilog 電路描述與有限狀態機 (FSM) 電路設計之實作經驗。</li>
+                                <li class="mb-2"><b>前後端與資料庫</b>：具備 PHP 網頁開發與資料庫維護之實務經驗，並能運用 AI 輔助工具完成網頁前後端實作。</li>
+                                <li class="mb-2"><b>AI 與科學計算</b>：具備以 Python (Pandas, Scikit-Learn) 進行特徵工程與機器學習分類之實作經驗。</li>
                             </ul>
                         </div>
                     </div>
@@ -188,19 +289,31 @@
                ========================================================================== -->
             <section class="resume-section" id="projects">
                 <div class="resume-section-content">
-                    <h2 class="mb-4"><i class="fas fa-folder-open text-primary me-2"></i>Projects</h2>
+                    <div class="projects-heading-row mb-3">
+                        <h2 class="mb-0"><i class="fas fa-folder-open text-primary me-2"></i>Projects</h2>
+                        <button type="button" class="view-mode-toggle-btn" id="viewModeToggle" aria-label="切換專案檢視模式">
+                            <i class="fas fa-list-ul"></i> <span>精簡列表</span>
+                        </button>
+                    </div>
 
-                    <!-- Filters -->
-                    <div class="portfolio-filters">
-                        <button class="filter-btn active" data-filter="all">全部專案</button>
-                        <button class="filter-btn" data-filter="course">課程專案</button>
-                        <button class="filter-btn" data-filter="contest">競賽專案</button>
-                        <button class="filter-btn" data-filter="side-project">Side Project (興趣開發)</button>
+                    <!-- Sticky Horizontal Scrollable Filters -->
+                    <div class="projects-sticky-bar" id="projectsStickyBar">
+                        <div class="portfolio-filters" role="tablist" aria-label="專案分類篩選">
+                            <button type="button" class="filter-btn active" data-filter="all" data-label="全部專案">全部專案</button>
+                            <button type="button" class="filter-btn" data-filter="contest" data-label="競賽專案">競賽專案</button>
+                            <button type="button" class="filter-btn" data-filter="course" data-label="課程專案">課程專案</button>
+                            <button type="button" class="filter-btn" data-filter="side-project" data-label="Side Project">Side Project</button>
+                        </div>
                     </div>
 
                     <!-- Projects Grid -->
                     <div id="projectsGrid" class="projects-grid">
                         <!-- Rendered by custom.js -->
+                    </div>
+
+                    <!-- Mobile Expand / Collapse Remaining Projects -->
+                    <div id="projectsExpandWrap" class="projects-expand-wrap" style="display:none;">
+                        <button type="button" id="toggleMoreProjectsBtn" class="projects-expand-btn"></button>
                     </div>
                 </div>
             </section>
@@ -220,9 +333,8 @@
                         <h3 class="mb-0">數位發展中心實習生</h3>
                         <div class="subheading mb-3">桃園大眾捷運股份有限公司 (Taoyuan Metro)</div>
                         <p class="lead">
-                            1. <b>便民報名系統開發與 UX 優化</b>：主導官方報名系統之 PHP 前後端開發與 UI 重構，優化 RWD 響應式佈局，顯著提升行動裝置操作流暢度，提供民眾優良的數位體驗。<br>
-                            2. <b>系統效能與資源消耗降低</b>：透過前端渲染優化與 SQL 查詢邏輯重構，成功降低後端伺服器在尖峰時段的資源消耗，並建立叢集索引加速資料檢索。<br>
-                            3. <b>跨部門行政效率提升</b>：建置自動化資料蒐集與 Grafana 可視化維運看板，加速單位內部的資料處理與決策流程，大幅縮短跨部門溝通與作業時間。
+                            1. <b>便民報名系統開發</b>：參與官方報名系統之 PHP 前後端開發與 UI 調整，協助改善 RWD 響應式版面於行動裝置上的呈現。<br>
+                            2. <b>資料庫維護</b>：協助資料庫維護與 SQL 查詢調整。
                         </p>
                     </div>
 
@@ -235,7 +347,7 @@
                                 <ul class="fa-ul mb-0" style="color: var(--text-primary);">
                                     <li class="mb-2">
                                         <span class="fa-li"><i class="fas fa-shield-alt text-info"></i></span>
-                                        <b>iPAS 資訊安全工程師</b> 認證 (教育部/經濟部)
+                                        <b>iPAS 資訊安全工程師 初級</b> (經濟部產業發展署)
                                     </li>
                                     <li class="mb-2">
                                         <span class="fa-li"><i class="fas fa-brain text-info"></i></span>
@@ -257,17 +369,17 @@
                                     <li class="mb-2" style="font-size: 13.5px; list-style: none; padding-left: 0;">
                                         <span class="fa-li"><i class="fas fa-certificate text-success"></i></span>
                                         <b>Generative AI with Diffusion Models</b> (May 2026)<br>
-                                        <span class="text-muted" style="font-size: 11px;">Credential ID: 6YSchyAvQGWRCf1CJoKOIw</span>
+                                        <button type="button" class="cred-copy-btn" data-cred="6YSchyAvQGWRCf1CJoKOIw" title="點擊複製 Credential ID">Credential ID: 6YSchyAvQGWRCf1CJoKOIw <i class="far fa-copy"></i></button>
                                     </li>
                                     <li class="mb-2" style="font-size: 13.5px; list-style: none; padding-left: 0;">
                                         <span class="fa-li"><i class="fas fa-certificate text-success"></i></span>
                                         <b>Building LLM Applications With Prompt Engineering</b> (May 2026)<br>
-                                        <span class="text-muted" style="font-size: 11px;">Credential ID: xmcBUPoxREobmSpZ6rFllA</span>
+                                        <button type="button" class="cred-copy-btn" data-cred="xmcBUPoxREobmSpZ6rFllA" title="點擊複製 Credential ID">Credential ID: xmcBUPoxREobmSpZ6rFllA <i class="far fa-copy"></i></button>
                                     </li>
                                     <li class="mb-2" style="font-size: 13.5px; list-style: none; padding-left: 0;">
                                         <span class="fa-li"><i class="fas fa-certificate text-success"></i></span>
                                         <b>深度學習基礎理論與實踐</b> (Dec 2025)<br>
-                                        <span class="text-muted" style="font-size: 11px;">Credential ID: c0f3JcFdTam8NyH2vYEl2g</span>
+                                        <button type="button" class="cred-copy-btn" data-cred="c0f3JcFdTam8NyH2vYEl2g" title="點擊複製 Credential ID">Credential ID: c0f3JcFdTam8NyH2vYEl2g <i class="far fa-copy"></i></button>
                                     </li>
                                 </ul>
                             </div>
@@ -304,7 +416,7 @@
                                     </li>
                                     <li class="mb-2">
                                         <span class="fa-li"><i class="fas fa-award text-warning"></i></span>
-                                        110學年度 全國工業類學生技藝競賽 - 機器人職種 優勝
+                                        110學年度 全國工業類學生技藝競賽 - 機器人職種 參賽
                                     </li>
                                     <li class="mb-2">
                                         <span class="fa-li"><i class="fas fa-award text-warning"></i></span>
@@ -333,7 +445,7 @@
                     <!-- Education Timeline -->
                     <div class="timeline-item">
                         <div class="timeline-date">September 2022 - June 2026</div>
-                        <div class="d-flex align-items-center mb-2">
+                        <div class="d-flex align-items-center mb-2 edu-header">
                             <img src="assets/img/ntut.jpg" onerror="this.style.display='none'; this.nextElementSibling.style.display='inline-flex';" class="school-logo me-3" style="width: 45px; height: 45px; object-fit: contain;" alt="NTUT Logo">
                             <span class="school-logo-fallback me-3" style="display:none; width: 45px; height: 45px; align-items: center; justify-content: center; background: var(--accent-emerald); color: white; border-radius: 50%; font-weight: 700; font-size: 13px;">NTUT</span>
                             <div>
@@ -346,7 +458,7 @@
                     
                     <div class="timeline-item" style="margin-bottom: 50px;">
                         <div class="timeline-date">August 2019 - May 2022</div>
-                        <div class="d-flex align-items-center">
+                        <div class="d-flex align-items-center edu-header">
                             <img src="assets/img/lioho.png" onerror="this.style.display='none'; this.nextElementSibling.style.display='inline-flex';" class="school-logo me-3" style="width: 45px; height: 45px; object-fit: contain;" alt="Lio Ho Logo">
                             <span class="school-logo-fallback me-3" style="display:none; width: 45px; height: 45px; align-items: center; justify-content: center; background: var(--accent-cyan); color: white; border-radius: 50%; font-weight: 700; font-size: 13px;">LH</span>
                             <div>
@@ -360,17 +472,22 @@
                     <div class="row align-items-center mt-5 pt-4 border-top">
                         <div class="col-md-7">
                             <p class="lead mb-4">
-                                <i class="fas fa-bicycle text-primary me-2"></i><b>公路車 (Road Cycling)</b>：在專業領域之外，我熱衷於透過公路車騎乘來保持身心平衡。挑戰武嶺等高難度路線，讓我能在風馳電掣中釋放壓力，並鍛鍊無懼困難的耐力。
+                                <i class="fas fa-bicycle text-primary me-2"></i><b>公路車 (Road Cycling)</b>：平時喜歡騎公路車鍛鍊體能，曾完成騎乘登頂武嶺的路線挑戰，也是這項興趣促使我開發了武嶺登頂證書產生器。
                             </p>
                             <p class="lead mb-4">
-                                <i class="fas fa-mountain text-primary me-2"></i><b>爬山 (Hiking & Climbing)</b>：我熱愛登山與大自然探索。在每一步挑戰體能極限的攀登中，沿途壯麗的山林景色是我最佳的充電來源，這也深化了我面對複雜工程問題時的耐心與毅力。
+                                <i class="fas fa-mountain text-primary me-2"></i><b>爬山 (Hiking)</b>：假日喜歡安排登山健行，透過親近戶外活動維持運動習慣並放鬆身心。
                             </p>
                             <p class="lead mb-4">
-                                <i class="fas fa-running text-primary me-2"></i><b>慢跑 (Running)</b>：慢跑是我日常生活節奏的調和劑，它讓我專注於呼吸與當下的步伐，在揮灑汗水中重整思緒，維持高效專注的學習狀態。
+                                <i class="fas fa-running text-primary me-2"></i><b>慢跑 (Running)</b>：日常會透過慢跑維持穩定的體能與生活節奏。
                             </p>
+                            <div class="mb-4">
+                                <a href="https://strava.app.link/WCN1612y48b" target="_blank" rel="noopener noreferrer" class="btn btn-outline-dark" style="border-color: var(--border-color); color: var(--text-primary); min-height: 44px; display: inline-flex; align-items: center; gap: 0.5rem;">
+                                    <i class="fab fa-strava" style="color: #fc4c02;"></i> Strava 運動紀錄
+                                </a>
+                            </div>
                         </div>
                         <div class="col-md-5 text-center">
-                            <img src="assets/img/roadbike.jpg" class="img-fluid rounded shadow" style="max-height: 280px; width: 100%; object-fit: cover; border: 3px solid var(--border-color);" alt="My Roadbike">
+                            <img src="assets/img/roadbike.jpg" class="img-fluid rounded shadow interest-img" loading="lazy" style="max-height: 280px; width: 100%; object-fit: cover; border: 3px solid var(--border-color);" alt="My Roadbike">
                         </div>
                     </div>
                 </div>
@@ -380,11 +497,14 @@
         <!-- ==========================================================================
            Project Dynamic Details Blog Slide-over Panel
            ========================================================================== -->
-        <div id="projectBlogPanel" class="project-blog-panel">
+        <div id="projectBlogPanel" class="project-blog-panel" role="dialog" aria-modal="true" aria-labelledby="blogProjectTitle" aria-hidden="true">
             <div class="blog-panel-container">
                 <div class="blog-panel-header">
-                    <button class="blog-back-btn" onclick="closeProjectBlog()"><i class="fas fa-arrow-left"></i> 返回專案清單</button>
-                    <span id="blogProjectSemester" class="blog-project-date">114-2</span>
+                    <button type="button" class="blog-back-btn" onclick="closeProjectBlog()"><i class="fas fa-arrow-left"></i> 返回專案清單</button>
+                    <div class="d-flex align-items-center gap-2">
+                        <span id="blogProjectIndex" class="blog-project-index">1 / 11</span>
+                        <span id="blogProjectSemester" class="blog-project-date">114-2</span>
+                    </div>
                 </div>
                 <div class="blog-panel-body">
                     <h1 id="blogProjectTitle" class="blog-project-title">專案標題</h1>
@@ -394,7 +514,7 @@
 
                     <!-- Video Container -->
                     <div id="blogVideoContainer" class="blog-video-container mb-4" style="display:none;">
-                        <iframe id="blogIframeVideo" src="" title="YouTube video player" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
+                        <iframe id="blogIframeVideo" src="" loading="lazy" title="YouTube video player" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
                     </div>
 
                     <!-- Text Details -->
@@ -406,8 +526,46 @@
                         <!-- Links generated dynamically -->
                     </div>
                 </div>
+                <div class="blog-panel-footer">
+                    <button type="button" class="blog-nav-btn" id="blogPrevBtn" aria-label="上一個專案">
+                        <i class="fas fa-chevron-left"></i> <span>上一個</span>
+                    </button>
+                    <button type="button" class="blog-nav-btn blog-nav-list" onclick="closeProjectBlog()" aria-label="返回專案清單">
+                        <i class="fas fa-th-large"></i> <span>返回清單</span>
+                    </button>
+                    <button type="button" class="blog-nav-btn" id="blogNextBtn" aria-label="下一個專案">
+                        <span>下一個</span> <i class="fas fa-chevron-right"></i>
+                    </button>
+                </div>
             </div>
         </div>
+
+        <!-- Mobile Floating Bottom Tab Bar (< 992px) -->
+        <nav id="mobileBottomNav" class="mobile-bottom-nav" aria-label="手機快速導覽列">
+            <a href="#about" class="mobile-tab-item active" data-section="about">
+                <i class="fas fa-user"></i>
+                <span>簡介</span>
+            </a>
+            <a href="#projects" class="mobile-tab-item" data-section="projects">
+                <i class="fas fa-folder-open"></i>
+                <span>專案</span>
+            </a>
+            <a href="#experience" class="mobile-tab-item" data-section="experience">
+                <i class="fas fa-trophy"></i>
+                <span>經歷獲獎</span>
+            </a>
+            <a href="#education" class="mobile-tab-item" data-section="education">
+                <i class="fas fa-graduation-cap"></i>
+                <span>學歷興趣</span>
+            </a>
+            <a href="./index.html" class="mobile-tab-item">
+                <i class="fas fa-home"></i>
+                <span>回首頁</span>
+            </a>
+        </nav>
+
+        <!-- Toast Feedback -->
+        <div id="uxToast" class="ux-toast" role="status" aria-live="polite"></div>
 
         <!-- Bootstrap core JS-->
         <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.2.3/dist/js/bootstrap.bundle.min.js"></script>
