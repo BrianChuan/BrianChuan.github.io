@@ -3,97 +3,47 @@
  * Endpoint: /api/sync
  */
 
+import { authenticateRequest, jsonResponse } from "./_auth.js";
+
 export async function onRequestPost(context) {
   const { request, env } = context;
 
   try {
-    // 1. 讀取與驗證前端傳送的授權 Token
-    const clientToken = request.headers.get("X-Sync-Token");
-    if (!clientToken) {
-       return new Response(JSON.stringify({
-         status: "error",
-         message: "未授權的存取，請先登入 (Unauthorized)"
-       }), {
-         status: 401,
-         headers: { "Content-Type": "application/json" },
-       });
+    // 1. 驗證 JWT 並解析使用者專屬 Google Apps Script URL
+    const authUser = await authenticateRequest(request, env);
+    if (!authUser) {
+      return jsonResponse(
+        {
+          status: "error",
+          message: "未授權的存取或 Token 已失效，請重新登入 (Unauthorized)"
+        },
+        401
+      );
     }
 
-    let decodedUser, decodedPass;
-    try {
-      const decoded = atob(clientToken);
-      [decodedUser, decodedPass] = decoded.split(":");
-    } catch (e) {
-      return new Response(JSON.stringify({
-        status: "error",
-        message: "無效的 Token 格式"
-      }), {
-        status: 401,
-        headers: { "Content-Type": "application/json" },
-      });
+    if (!authUser.googleScriptUrl) {
+      return jsonResponse(
+        {
+          status: "error",
+          message: "無法取得使用者的 Google Apps Script 網址設定"
+        },
+        500
+      );
     }
 
-    let validUser = false;
-    let googleScriptUrl = env.GOOGLE_SCRIPT_URL; // Fallback
-
-    // 優先使用 D1 進行驗證並取得個人專屬 google_script_url
-    if (env.DB) {
-      const { results } = await env.DB.prepare(
-        "SELECT password_hash, google_script_url FROM users WHERE username = ?"
-      ).bind(decodedUser).all();
-
-      if (results.length > 0) {
-        const user = results[0];
-        
-        if (user.password_hash) {
-          const hashBuffer = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(decodedPass));
-          const hashHex = Array.from(new Uint8Array(hashBuffer)).map(b => b.toString(16).padStart(2, "0")).join("");
-          if (hashHex === user.password_hash) validUser = true;
-        }
-
-        if (validUser && user.google_script_url) {
-          googleScriptUrl = user.google_script_url;
-        }
-      }
+    // 2. 讀取並附加可選的 GAS_SECRET 保護
+    const payload = await request.json();
+    if (env.GAS_SECRET) {
+      payload.secret = env.GAS_SECRET;
     }
 
-    // 向下相容環境變數驗證
-    if (!validUser && env.APP_USERNAME && env.APP_PASSWORD) {
-      if (decodedUser === env.APP_USERNAME && decodedPass === env.APP_PASSWORD) {
-        validUser = true;
-      }
-    }
-
-    if (!validUser) {
-      return new Response(JSON.stringify({
-        status: "error",
-        message: "未授權的存取或 Token 已失效 (Unauthorized)"
-      }), {
-        status: 401,
-        headers: { "Content-Type": "application/json" },
-      });
-    }
-
-    if (!googleScriptUrl) {
-      return new Response(JSON.stringify({
-        status: "error",
-        message: "無法取得使用者的 Google Apps Script 網址設定"
-      }), {
-        status: 500,
-        headers: { "Content-Type": "application/json" },
-      });
-    }
-
-    // 2. 讀取前端傳送的 payload
-    const bodyText = await request.text();
-
-    // 3. 以後端伺服器身份向 Google Apps Script 發送請求 (避開瀏覽器 CORS 阻擋)
-    const response = await fetch(googleScriptUrl, {
+    // 3. 以後端伺服器身份向 Google Apps Script 發送請求
+    const response = await fetch(authUser.googleScriptUrl, {
       method: "POST",
       headers: {
-        "Content-Type": "text/plain", 
+        "Content-Type": "text/plain"
       },
-      body: bodyText,
+      body: JSON.stringify(payload)
     });
 
     const responseText = await response.text();
@@ -102,17 +52,16 @@ export async function onRequestPost(context) {
     return new Response(responseText, {
       status: response.status,
       headers: {
-        "Content-Type": "application/json",
-      },
+        "Content-Type": "application/json"
+      }
     });
-
   } catch (error) {
-    return new Response(JSON.stringify({
-      status: "error",
-      message: "後端代理發生錯誤: " + error.message,
-    }), {
-      status: 500,
-      headers: { "Content-Type": "application/json" },
-    });
+    return jsonResponse(
+      {
+        status: "error",
+        message: "後端代理發生錯誤: " + error.message
+      },
+      500
+    );
   }
 }

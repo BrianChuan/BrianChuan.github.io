@@ -1,0 +1,17 @@
+# Copy this file to wrangler.toml for local development with `npx wrangler pages dev .`
+name = "brianchuan-site"
+compatibility_date = "2026-01-01"
+pages_build_output_dir = "."
+
+# Bind your Cloudflare D1 database (replace database_id with your actual D1 ID)
+# [[d1_databases]]
+# binding = "DB"
+# database_name = "english-tracker-db"
+# database_id = "YOUR_D1_DATABASE_ID"
+
+# Local development variables can be placed in a gitignored `.dev.vars` file:
+# JWT_SECRET="your-random-32-plus-char-secret"
+# GAS_SECRET="your-shared-gas-secret"
+# GEMINI_API_KEY="your-gemini-api-key"
+# GEMINI_MODEL="gemini-3.5-flash"
+# GOOGLE_SCRIPT_URL="https://script.google.com/macros/s/YOUR_SCRIPT_ID/exec"

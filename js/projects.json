@@ -8,7 +8,7 @@
     "details": "<h3>專案起源與系統痛點</h3><p>本專題針對機車行車與防盜安全需求，設計一套低功耗、多功能的主動安全輔助駕駛系統。傳統機車後照鏡存在視覺盲區，且停放時易遭竊或傾倒。我們採用樹莓派 5（Raspberry Pi 5）與 ESP32 進行雙核心分散式運作，解決運作資源受限的挑戰。</p><h3>核心技術與架構</h3><ul><li><strong>邊緣運算與感測器融合</strong>：於樹莓派 5 載入輕量化 <strong>MobileNet-SSD</strong> 進行無延遲即時目標辨識（偵測車輛、行人），並透過 I2C 送訊至 ESP32. ESP32 隨後控制 <strong>HC-SR04 超音波模組</strong> 進行測距與動態距離警示。</li><li><strong>藍牙自動個人化對鏡</strong>：利用 ESP32 掃描車主手機藍牙 MAC，自動驅動伺服馬達調整最佳後照鏡角度。</li><li><strong>守衛防盜模式與姿態濾波</strong>：利用 <strong>卡爾曼濾波 (Kalman Filter) 演算法</strong> 濾除車體高頻微小震動噪聲。偵測到真實異常傾斜時，立即經由藍牙中斷訊號觸發樹莓派 5 錄影，並非同步呼叫 API 發送警報至車主手機。</li></ul><h3>技術挑戰與排除</h3><p>開發中遭遇多執行緒資源競爭與 PWM 訊號干擾，我們採用 Python <code>multiprocessing</code> 進行輕量化前處理，並重設 ESP32 GPIO 狀態阻斷干擾，確保硬體運行的超高穩定性。</p>",
     "githubUrl": "https://github.com/BrianChuan",
     "videoUrl": "",
-    "reportUrl": "Project Reports/實務專題/成果報告_郭宏源教授_謝進權隊長_111360205.pdf",
+    "reportUrl": "",
     "tags": ["Raspberry Pi 5", "ESP32", "MobileNet-SSD", "Line API", "MPU6050"]
   },
   {
@@ -32,7 +32,7 @@
     "details": "<h3>解決青年族群「選擇困難症」</h3><p>本系統旨在解決現代年輕人決定「吃什麼」的日常痛點。透過對話式介面引導，以情感化、遊戲化的方式，根據使用者當前的心情與喜好，智慧推薦周邊美食餐廳，並規劃導航路徑。</p><h3>關鍵技術架構</h3><ul><li><strong>類 RPG 互動測試與自評</strong>：設計有趣的心理情境問題，由使用者決定虛擬世界的走向，從中評測使用者的當天情緒指數。</li><li><strong>RAG 本地美食知識庫</strong>：建置餐廳與情緒特徵對應的知識庫，結合檢索增強生成（RAG）技術，精準配對出符合使用者當下心理狀態的特色名店。</li><li><strong>多模態 AI 整合</strong>：呼叫 <strong>Hugging Face API (Diffusion Model)</strong> 即時生成專屬的美食誘人合成圖，並利用 <strong>Groq API</strong> 呼叫 LLM 生成幽默風趣且極具說服力的餐廳介紹與推薦理由。</li><li><strong>導航整合</strong>：一鍵導流至 Google Map 規劃路線，完美打通「心情評測-AI生成推薦-地圖導航」的完整閉環體驗。</li></ul>",
     "githubUrl": "https://github.com/BrianChuan",
     "videoUrl": "https://youtu.be/pCONBIM6OEc",
-    "reportUrl": "Project Reports/智慧人機互動-期末報告.pdf",
+    "reportUrl": "",
     "tags": ["RAG", "Groq API", "FastAPI", "Stable Diffusion", "HCI"]
   },
   {
@@ -44,7 +44,7 @@
     "details": "<h3>社群群組冷場的救星</h3><p>研究顯示群組中高達 90% 的成員傾向於「潛水」觀看，導致群組活躍度在數週內迅速下降。本專案以「共同對立面（無害敵人）」為核心，開發出一個極度自戀的 Line 機器人，引導群組成員聯手吐槽它，進而活絡氣氛。</p><h3>核心技術實作與決策</h3><ul><li><strong>FastAPI BackgroundTasks 逾時防禦</strong>：Line 平台規定 Webhook 回傳必須在 2 秒內完成，否則會判定 Timeout。本系統在簽章驗證後立即回傳 HTTP 200，將 LLM 推理與圖像生成模組移至<strong>背景執行（Background Tasks）</strong>，徹底排除逾時問題。</li><li><strong>Gemini 2.5 Flash 雙金鑰備援與降級防護</strong>：在調用 API 失敗時，系統會自動在背景切換至第二組備用金鑰；若完全失效，則降級調用本地靜態語料庫，確保服務高可用性 (High Availability)。</li><li><strong>三大觸發模式</strong>：支援「指令觸發（呼叫 Diffusion 生成早安圖）」、「主動觸發（排程隨機推播）」、與「被動觸發（即時 Gemini 搞笑回應）」。</li></ul>",
     "githubUrl": "https://github.com/BrianChuan",
     "videoUrl": "https://youtu.be/7k81M81tYGI",
-    "reportUrl": "Project Reports/114-2 AI進階課程.pdf",
+    "reportUrl": "",
     "tags": ["FastAPI", "Line Bot SDK", "Gemini 2.5 Flash", "Threading", "SD"]
   },
   {
@@ -67,7 +67,7 @@
     "description": "硬體描述語言與數位邏輯電路設計。實作模組化乘法器、有限狀態機（FSM）時脈控制電路，並進行時序約束（Time Constraints）調校避免 violation。",
     "details": "<h3>Verilog 電路描述與邏輯優化</h3><p>深入數位系統設計之實務。包含設計可參數化配置的管線化（Pipelined）乘法器，並透過 ModelSim 進行精準的時脈波形模擬。在實體 FPGA 佈署上，進行了時序約束（Time Constraints）調校，避免電路發生 Setup/Hold Time violation，穩固硬體底層通訊基礎。</p>",
     "githubUrl": "https://github.com/BrianChuan",
-    "videoUrl": "https://youtu.be/7k81M81tYGI",
+    "videoUrl": "",
     "reportUrl": "",
     "tags": ["Verilog", "FPGA", "ModelSim", "Logic Optimization"]
   },
