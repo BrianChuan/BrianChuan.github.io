@@ -2,7 +2,8 @@
 <html lang="zh-Hant">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#2c3e50">
     <title>英文沉浸式學習紀錄器 | English Immersive Tracker</title>
     <link rel="icon" type="image/x-icon" href="../assets/img/favicon.ico">
     <!-- Google Fonts -->
@@ -12,7 +13,7 @@
     <!-- Premium Stylesheet -->
     <link rel="stylesheet" href="styles.css">
 </head>
-<body>
+<body data-mobile-tab="overview">
     <div class="glow-bg"></div>
     
     <!-- Login Overlay -->
@@ -26,12 +27,12 @@
             <form id="loginForm" class="login-form mt-4">
                 <div class="input-group mb-3">
                     <label class="form-label" for="loginUsername">帳號</label>
-                    <input type="text" id="loginUsername" class="form-control-custom" required placeholder="APP_USERNAME">
+                    <input type="text" id="loginUsername" class="form-control-custom" required placeholder="APP_USERNAME" autocomplete="username">
                 </div>
                 <div class="input-group mb-4" style="position: relative;">
                     <label class="form-label" for="loginPassword">密碼</label>
-                    <input type="password" id="loginPassword" class="form-control-custom" required placeholder="APP_PASSWORD" style="padding-right: 40px;">
-                    <i class="fas fa-eye text-secondary" style="position: absolute; right: 15px; bottom: 12px; cursor: pointer; z-index: 10;" onclick="togglePasswordVisibility('loginPassword', this)"></i>
+                    <input type="password" id="loginPassword" class="form-control-custom" required placeholder="APP_PASSWORD" autocomplete="current-password" style="padding-right: 44px;">
+                    <i class="fas fa-eye text-secondary password-toggle-icon" onclick="togglePasswordVisibility('loginPassword', this)"></i>
                 </div>
                 <button type="submit" class="btn-primary-custom w-100" id="loginSubmitBtn" style="font-size: 16px; padding: 12px;">
                     <i class="fas fa-sign-in-alt"></i> 登入系統
@@ -48,12 +49,13 @@
                 <i class="fas fa-language text-cyan"></i>
                 <h1>英文沉浸式學習紀錄器 <span>Immersive Tracker</span></h1>
             </div>
-            <div class="header-actions" style="display: flex; align-items: center; gap: 15px;">
-                <button id="openVocabLibraryBtn" class="btn-secondary-custom" style="padding: 6px 12px; font-size: 13px; border-color: var(--accent-emerald); color: var(--accent-emerald);"><i class="fas fa-book"></i> 單字庫</button>
-                <button id="syncNowBtn" class="btn-secondary-custom" style="padding: 6px 12px; font-size: 13px;"><i class="fas fa-cloud-upload-alt"></i> 同步</button>
-                <button id="changePasswordBtn" class="btn-secondary-custom" style="display: none; padding: 6px 12px; font-size: 13px; border-color: var(--accent-orange); color: var(--accent-orange);"><i class="fas fa-key"></i> 修改密碼</button>
-                <button id="logoutBtn" class="btn-secondary-custom" style="display: none; padding: 6px 12px; font-size: 13px;"><i class="fas fa-sign-out-alt"></i> 登出</button>
-                <a href="../index.html" class="back-btn"><i class="fas fa-arrow-left"></i> 返回個人主頁</a>
+            <div class="header-actions">
+                <button id="openVocabLibraryBtn" class="btn-secondary-custom desktop-only-action" style="padding: 6px 12px; font-size: 13px; border-color: var(--accent-emerald); color: var(--accent-emerald);"><i class="fas fa-book"></i> 單字庫</button>
+                <button id="syncNowBtn" class="btn-secondary-custom header-sync-btn" style="padding: 6px 12px; font-size: 13px;"><i class="fas fa-cloud-upload-alt"></i> <span>同步</span></button>
+                <button id="changePasswordBtn" class="btn-secondary-custom desktop-only-action" style="display: none; padding: 6px 12px; font-size: 13px; border-color: var(--accent-orange); color: var(--accent-orange);"><i class="fas fa-key"></i> 修改密碼</button>
+                <button id="logoutBtn" class="btn-secondary-custom desktop-only-action" style="display: none; padding: 6px 12px; font-size: 13px;"><i class="fas fa-sign-out-alt"></i> 登出</button>
+                <a href="../index.html" class="back-btn desktop-only-action"><i class="fas fa-arrow-left"></i> 返回個人主頁</a>
+                <button id="mobileMoreMenuBtn" type="button" class="mobile-more-btn" aria-label="更多功能選單"><i class="fas fa-ellipsis-h"></i></button>
             </div>
         </div>
     </header>
@@ -131,6 +133,9 @@
             </div>
             <div class="heatmap-footer-note">
                 * 綠色網格越深代表當天學習時數越多，亮青色網格表示完美達標（輸入與輸出皆達 60 分鐘）。
+            </div>
+            <div class="heatmap-mobile-hint">
+                <i class="fas fa-hand-pointer"></i> 左右滑動瀏覽年度紀錄，點擊方格查看當日詳情
             </div>
         </section>
 
@@ -295,12 +300,17 @@
                 </div>
 
                 <!-- Anki Vocabulary Box -->
-                <div class="tool-card glass mb-4">
+                <div class="tool-card glass mb-4" id="ankiVocabCard">
                     <div class="header-with-action">
                         <h3><i class="fas fa-brain text-emerald"></i> Anki 待複習字卡 (<span id="vocabCount">0</span>)</h3>
                         <button type="button" class="btn-text-only text-emerald" id="exportAnkiBtn"><i class="fas fa-file-export"></i> 匯出 CSV</button>
                     </div>
                     <p class="tool-intro">這裡記錄您在學習中記下的高頻生詞，可匯出直接導入 Anki 當中。</p>
+
+                    <div class="mobile-vocab-actions">
+                        <button type="button" class="btn-primary-custom" id="mobileOpenVocabLibBtn"><i class="fas fa-search"></i> 搜尋與管理單字庫</button>
+                        <button type="button" class="btn-secondary-custom" id="mobileQuickAddVocabBtn"><i class="fas fa-plus"></i> 新增單字</button>
+                    </div>
                     
                     <div class="vocab-list-wrapper" id="vocabList">
                         <!-- Vocabulary chips generated dynamically -->
@@ -547,6 +557,63 @@
             </form>
         </div>
     </div>
+
+    <!-- Mobile More / Account Action Sheet -->
+    <div id="mobileAccountSheet" class="custom-modal mobile-action-sheet">
+        <div class="modal-content-wrapper">
+            <div class="modal-content-header">
+                <h4><i class="fas fa-sliders-h text-cyan"></i> 功能與帳號設定</h4>
+                <button type="button" class="modal-close-btn" id="closeMobileAccountSheetBtn">&times;</button>
+            </div>
+            <div class="modal-content-body mobile-sheet-menu">
+                <button type="button" class="mobile-sheet-item" id="mobileMenuVocabBtn">
+                    <span class="sheet-item-icon"><i class="fas fa-book"></i></span>
+                    <span class="sheet-item-text"><strong>完整單字庫</strong><small>搜尋、編輯與管理全部生詞</small></span>
+                    <i class="fas fa-chevron-right sheet-item-arrow"></i>
+                </button>
+                <button type="button" class="mobile-sheet-item" id="mobileMenuExportBtn">
+                    <span class="sheet-item-icon"><i class="fas fa-file-export"></i></span>
+                    <span class="sheet-item-text"><strong>匯出 Anki CSV</strong><small>下載含排版樣式的 Anki 匯入檔</small></span>
+                    <i class="fas fa-chevron-right sheet-item-arrow"></i>
+                </button>
+                <button type="button" class="mobile-sheet-item" id="mobileMenuChangePwdBtn" style="display: none;">
+                    <span class="sheet-item-icon warning"><i class="fas fa-key"></i></span>
+                    <span class="sheet-item-text"><strong>修改密碼</strong><small>更新雲端 D1 帳號密碼</small></span>
+                    <i class="fas fa-chevron-right sheet-item-arrow"></i>
+                </button>
+                <a href="../index.html" class="mobile-sheet-item">
+                    <span class="sheet-item-icon"><i class="fas fa-home"></i></span>
+                    <span class="sheet-item-text"><strong>返回個人主頁</strong><small>回到 Brian Hsieh 入口門戶</small></span>
+                    <i class="fas fa-chevron-right sheet-item-arrow"></i>
+                </a>
+                <button type="button" class="mobile-sheet-item danger" id="mobileMenuLogoutBtn" style="display: none;">
+                    <span class="sheet-item-icon danger"><i class="fas fa-sign-out-alt"></i></span>
+                    <span class="sheet-item-text"><strong>登出系統</strong><small>清除本機登入憑證</small></span>
+                    <i class="fas fa-chevron-right sheet-item-arrow"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Mobile Native Bottom Tab Bar -->
+    <nav id="mobileAppTabBar" class="mobile-app-tab-bar" aria-label="學習紀錄器導覽">
+        <button type="button" class="mobile-tab-item active" data-tab-target="overview">
+            <i class="fas fa-chart-pie"></i>
+            <span>總覽</span>
+        </button>
+        <button type="button" class="mobile-tab-item" data-tab-target="log">
+            <i class="fas fa-pen"></i>
+            <span>紀錄</span>
+        </button>
+        <button type="button" class="mobile-tab-item" data-tab-target="vocab">
+            <i class="fas fa-book"></i>
+            <span>單字</span>
+        </button>
+        <button type="button" class="mobile-tab-item" data-tab-target="quiz">
+            <i class="fas fa-graduation-cap"></i>
+            <span>測驗</span>
+        </button>
+    </nav>
 
     <script src="app.js"></script>
 </body>

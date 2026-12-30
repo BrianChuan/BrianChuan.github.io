@@ -1364,6 +1364,14 @@ body {
   font-weight: 500;
   margin-bottom: 6px;
 }
+
+.password-toggle-icon {
+  position: absolute;
+  right: 14px;
+  bottom: 12px;
+  cursor: pointer;
+  z-index: 10;
+  padding: 2px;
 }
 
 /* ==========================================================================
@@ -1519,4 +1527,640 @@ body {
   0% { left: -100%; width: 100%; }
   50% { left: 50%; width: 50%; }
   100% { left: 100%; width: 100%; }
+}
+
+/* ==========================================================================
+   Desktop Default Visibility for Mobile-Only Components
+   ========================================================================== */
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.mobile-more-btn,
+.mobile-app-tab-bar,
+.mobile-vocab-actions,
+.heatmap-mobile-hint {
+  display: none;
+}
+
+/* Mobile Action Sheet Items */
+.mobile-sheet-menu {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px 16px calc(20px + env(safe-area-inset-bottom, 0px)) !important;
+}
+
+.mobile-sheet-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 13px 14px;
+  border-radius: 14px;
+  background: #f8fafc;
+  border: 1px solid var(--border-color);
+  color: var(--text-primary);
+  text-decoration: none;
+  text-align: left;
+  cursor: pointer;
+  font-family: var(--font-sans);
+  transition: var(--transition);
+  touch-action: manipulation;
+}
+
+.mobile-sheet-item:active {
+  transform: scale(0.985);
+  background: #edf2f7;
+}
+
+.sheet-item-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 11px;
+  background: rgba(44, 62, 80, 0.08);
+  color: var(--accent-emerald);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+  flex-shrink: 0;
+}
+
+.sheet-item-icon.warning {
+  background: rgba(249, 115, 22, 0.12);
+  color: var(--accent-orange);
+}
+
+.sheet-item-icon.danger {
+  background: rgba(239, 68, 68, 0.12);
+  color: #ef4444;
+}
+
+.sheet-item-text {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.sheet-item-text strong {
+  font-size: 14.5px;
+  color: var(--text-primary);
+}
+
+.sheet-item-text small {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.mobile-sheet-item.danger .sheet-item-text strong {
+  color: #dc2626;
+}
+
+.sheet-item-arrow {
+  color: var(--text-muted);
+  font-size: 13px;
+}
+
+/* ==========================================================================
+   Native Mobile App Redesign (<= 768px)
+   ========================================================================== */
+@media (hover: none) {
+  .heatmap-tooltip {
+    display: none !important;
+  }
+}
+
+@media (max-width: 768px) {
+  * {
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html {
+    overflow-x: hidden;
+  }
+
+  body {
+    min-height: 100dvh;
+    padding-bottom: calc(76px + env(safe-area-inset-bottom, 0px));
+  }
+
+  /* Compact Single-Row Native App Header */
+  .app-header {
+    padding-top: env(safe-area-inset-top, 0px);
+  }
+
+  .header-container {
+    flex-direction: row !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    padding: 10px 14px;
+    gap: 10px;
+  }
+
+  .logo {
+    gap: 8px;
+    min-width: 0;
+    flex: 1;
+  }
+
+  .logo i,
+  .logo svg {
+    font-size: 20px;
+    flex-shrink: 0;
+  }
+
+  .logo h1 {
+    font-size: 15.5px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .logo h1 span {
+    display: none;
+  }
+
+  .header-actions {
+    width: auto !important;
+    justify-content: flex-end !important;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+
+  .desktop-only-action {
+    display: none !important;
+  }
+
+  .header-sync-btn {
+    min-height: 38px;
+    padding: 7px 12px !important;
+    font-size: 12.5px !important;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.14);
+    border-color: rgba(255, 255, 255, 0.22);
+    color: #ffffff;
+  }
+
+  .header-sync-btn:active {
+    background: var(--accent-cyan);
+    border-color: var(--accent-cyan);
+  }
+
+  .mobile-more-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 38px;
+    height: 38px;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.14);
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    color: #ffffff;
+    font-size: 16px;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+
+  .mobile-more-btn:active {
+    transform: scale(0.94);
+    background: var(--accent-cyan);
+  }
+
+  /* Main Container */
+  .app-container {
+    margin: 14px auto 0;
+    padding: 0 12px 24px;
+  }
+
+  .glass {
+    padding: 16px;
+    border-radius: 16px;
+  }
+
+  /* Native 4-Tab View Switching on Mobile */
+  body[data-mobile-tab="overview"] .content-split-layout {
+    display: none !important;
+  }
+
+  body[data-mobile-tab="log"] .dashboard-grid,
+  body[data-mobile-tab="log"] .heatmap-section,
+  body[data-mobile-tab="log"] .layout-side-column {
+    display: none !important;
+  }
+
+  body[data-mobile-tab="vocab"] .dashboard-grid,
+  body[data-mobile-tab="vocab"] .heatmap-section,
+  body[data-mobile-tab="vocab"] .layout-main-column,
+  body[data-mobile-tab="vocab"] #dailyQuizCard,
+  body[data-mobile-tab="vocab"] .checkpoint-section {
+    display: none !important;
+  }
+
+  body[data-mobile-tab="quiz"] .dashboard-grid,
+  body[data-mobile-tab="quiz"] .heatmap-section,
+  body[data-mobile-tab="quiz"] .layout-main-column,
+  body[data-mobile-tab="quiz"] #ankiVocabCard {
+    display: none !important;
+  }
+
+  /* Dashboard 2x2 Grid Polish */
+  .dashboard-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    margin-bottom: 14px;
+    padding-bottom: 0;
+    overflow-x: visible;
+  }
+
+  .stats-card {
+    min-width: 0;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    gap: 6px;
+    padding: 14px 10px !important;
+  }
+
+  .card-icon {
+    width: 38px;
+    height: 38px;
+    font-size: 17px;
+    border-radius: 10px;
+  }
+
+  .card-info h3 {
+    font-size: 11.5px;
+    margin-bottom: 3px;
+  }
+
+  .stats-value {
+    font-size: clamp(18px, 5.2vw, 22px);
+    margin-bottom: 4px;
+  }
+
+  .stats-subtitle {
+    font-size: 10.5px;
+    line-height: 1.35;
+  }
+
+  /* Tappable Scrollable Heatmap on Mobile (11px cells, auto-scrolled right) */
+  .heatmap-section .section-header {
+    margin-bottom: 12px;
+    gap: 8px;
+  }
+
+  .heatmap-section .section-header h2 {
+    font-size: 15px;
+  }
+
+  .heatmap-legend {
+    font-size: 11px;
+    gap: 4px;
+  }
+
+  .heatmap-wrapper {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    padding-bottom: 8px;
+    margin-bottom: 8px;
+  }
+
+  .heatmap-grid {
+    grid-template-rows: repeat(7, 11px) !important;
+    gap: 3px !important;
+  }
+
+  .heatmap-cell {
+    width: 11px !important;
+    height: 11px !important;
+    border-radius: 2.5px;
+  }
+
+  .heatmap-mobile-hint {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11.5px;
+    color: var(--accent-cyan);
+    margin-top: 6px;
+    font-weight: 500;
+  }
+
+  /* Logging Tabs & Forms (16px Inputs Prevent iOS Auto-Zoom) */
+  .logging-tabs {
+    padding: 0;
+  }
+
+  .tab-btn {
+    padding: 14px 10px;
+    min-height: 48px;
+    font-size: 13.5px;
+  }
+
+  .tab-content {
+    padding: 16px 14px 18px;
+  }
+
+  .form-row {
+    flex-direction: column;
+    gap: 0;
+  }
+
+  .form-group {
+    margin-bottom: 16px;
+  }
+
+  .form-control-custom,
+  .vocab-review-item input[type="text"] {
+    font-size: 16px !important;
+    min-height: 44px;
+    padding: 10px 12px;
+    border-radius: 10px;
+  }
+
+  textarea.form-control-custom {
+    min-height: 84px;
+    font-size: 16px !important;
+  }
+
+  .btn-primary-custom,
+  .btn-secondary-custom,
+  .btn-timer-action {
+    min-height: 44px;
+    border-radius: 10px;
+    touch-action: manipulation;
+  }
+
+  .star-rating {
+    gap: 12px;
+    font-size: 28px;
+  }
+
+  .history-list {
+    max-height: none;
+    overflow-y: visible;
+    padding-right: 0;
+  }
+
+  .history-item {
+    padding: 13px 12px;
+    gap: 10px;
+  }
+
+  .history-item-details h4 {
+    font-size: 14px;
+    line-height: 1.4;
+  }
+
+  /* Vocab Tab Expanded Experience */
+  .mobile-vocab-actions {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+
+  .mobile-vocab-actions .btn-primary-custom,
+  .mobile-vocab-actions .btn-secondary-custom {
+    font-size: 13px;
+    padding: 10px 12px;
+  }
+
+  body[data-mobile-tab="vocab"] .vocab-list-wrapper {
+    max-height: 52dvh;
+    padding: 12px;
+    gap: 8px;
+  }
+
+  .vocab-chip {
+    font-size: 13px;
+    padding: 6px 10px;
+    border-radius: 8px;
+  }
+
+  .vocab-chip-remove {
+    font-size: 15px;
+    padding: 0 2px;
+  }
+
+  /* Quiz & Checkpoints Touch Optimization */
+  .quiz-option-btn {
+    min-height: 48px;
+    padding: 12px 14px;
+    font-size: 14.5px;
+    border-radius: 10px;
+  }
+
+  .checkpoint-table th,
+  .checkpoint-table td {
+    padding: 10px 8px;
+    font-size: 12.5px;
+  }
+
+  /* Bottom Sheet Modals on Mobile */
+  .custom-modal {
+    align-items: flex-end;
+    padding: 0;
+  }
+
+  .modal-content-wrapper {
+    max-width: 100% !important;
+    width: 100%;
+    border-radius: 22px 22px 0 0;
+    max-height: 88dvh;
+    display: flex;
+    flex-direction: column;
+    transform: translateY(36px);
+    transition: transform 0.28s cubic-bezier(0.32, 0.72, 0, 1);
+  }
+
+  .custom-modal.show .modal-content-wrapper {
+    transform: translateY(0);
+  }
+
+  .modal-content-header {
+    position: relative;
+    padding: 22px 18px 14px;
+  }
+
+  .modal-content-header::before {
+    content: "";
+    position: absolute;
+    top: 8px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 40px;
+    height: 4px;
+    border-radius: 4px;
+    background: rgba(44, 62, 80, 0.2);
+  }
+
+  .modal-close-btn {
+    width: 36px;
+    height: 36px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 24px;
+  }
+
+  .modal-content-body {
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    padding: 16px 18px;
+  }
+
+  .modal-content-footer {
+    padding: 12px 18px max(14px, env(safe-area-inset-bottom, 14px));
+  }
+
+  #vocabLibraryModal .modal-content-wrapper {
+    height: 88dvh !important;
+  }
+
+  #vocabReviewModal .vocab-review-item > div {
+    flex-wrap: wrap;
+  }
+
+  /* Zone Mode Responsive */
+  .zone-overlay {
+    height: 100dvh;
+  }
+
+  .zone-content {
+    padding: max(20px, env(safe-area-inset-top, 20px)) 16px max(24px, env(safe-area-inset-bottom, 24px));
+  }
+
+  .zone-glow-ring {
+    width: min(76vw, 300px);
+    height: min(76vw, 300px);
+    margin-top: calc(min(76vw, 300px) / -2);
+    margin-left: calc(min(76vw, 300px) / -2);
+  }
+
+  .zone-title {
+    font-size: 18px;
+    padding: 0 8px;
+  }
+
+  .zone-timer-display {
+    font-size: clamp(54px, 17vw, 84px);
+    margin: 8px 0;
+  }
+
+  .zone-actions {
+    flex-wrap: wrap;
+    justify-content: center;
+    width: 100%;
+    gap: 10px;
+  }
+
+  .btn-zone-action {
+    flex: 1 1 130px;
+    justify-content: center;
+    min-height: 46px;
+    padding: 11px 16px;
+    font-size: 14px;
+  }
+
+  /* Floating Badge Above Bottom Tab Bar */
+  .zone-floating-badge {
+    bottom: calc(78px + env(safe-area-inset-bottom, 0px));
+    right: 14px;
+    padding: 10px 16px;
+  }
+
+  /* Login Overlay Mobile */
+  .login-overlay {
+    height: 100dvh;
+    padding: 16px;
+  }
+
+  .login-card {
+    padding: 28px 20px;
+    border-radius: 20px;
+  }
+
+  /* Mobile Top Toast Container (Never blocks Bottom Tab Bar) */
+  .toast-container {
+    top: calc(62px + env(safe-area-inset-top, 0px));
+    bottom: auto;
+    left: 12px;
+    right: 12px;
+  }
+
+  .toast {
+    width: 100%;
+    transform: translateY(-20px);
+  }
+
+  .toast.show {
+    transform: translateY(0);
+  }
+
+  /* Footer hidden or compact on mobile since Tab Bar sits at bottom */
+  .app-footer {
+    margin-top: 1.5rem;
+    padding: 1.25rem 12px;
+    background: transparent;
+    border-top: none;
+  }
+
+  /* Fixed Native Bottom Tab Bar */
+  .mobile-app-tab-bar {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 150;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    background: rgba(255, 255, 255, 0.94);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    border-top: 1px solid rgba(44, 62, 80, 0.1);
+    padding: 6px 8px calc(6px + env(safe-area-inset-bottom, 0px));
+    box-shadow: 0 -6px 24px rgba(44, 62, 80, 0.08);
+  }
+
+  .mobile-tab-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    min-height: 50px;
+    border: none;
+    background: transparent;
+    border-radius: 12px;
+    color: var(--text-muted);
+    font-family: var(--font-sans);
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: var(--transition);
+    touch-action: manipulation;
+  }
+
+  .mobile-tab-item i,
+  .mobile-tab-item svg {
+    font-size: 18px;
+  }
+
+  .mobile-tab-item.active {
+    color: var(--accent-cyan);
+    background: rgba(142, 110, 102, 0.1);
+    font-weight: 700;
+  }
+
+  .mobile-tab-item:active {
+    transform: scale(0.94);
+  }
 }

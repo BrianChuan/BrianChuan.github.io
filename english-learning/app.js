@@ -226,14 +226,22 @@ class CustomDialog {
   }
 }
 
+function showAuthenticatedControls() {
+  document.getElementById("loginOverlay").classList.add("hidden");
+  document.getElementById("logoutBtn").style.display = "block";
+  document.getElementById("changePasswordBtn").style.display = "block";
+  const mobilePwd = document.getElementById("mobileMenuChangePwdBtn");
+  const mobileLogout = document.getElementById("mobileMenuLogoutBtn");
+  if (mobilePwd) mobilePwd.style.display = "flex";
+  if (mobileLogout) mobileLogout.style.display = "flex";
+}
+
 // Initialize App
 document.addEventListener("DOMContentLoaded", () => {
   const token = localStorage.getItem(SESSION_KEY);
   if (token) {
     // 已登入 (不自動同步)
-    document.getElementById("loginOverlay").classList.add("hidden");
-    document.getElementById("logoutBtn").style.display = "block";
-    document.getElementById("changePasswordBtn").style.display = "block";
+    showAuthenticatedControls();
     initApp(false);
   } else {
     // 未登入
@@ -327,9 +335,7 @@ function setupLoginListeners() {
         localStorage.setItem(SESSION_KEY, data.token);
         
         // 隱藏登入畫面並啟動系統 (傳入 true 觸發首次同步)
-        document.getElementById("loginOverlay").classList.add("hidden");
-        document.getElementById("logoutBtn").style.display = "block";
-        document.getElementById("changePasswordBtn").style.display = "block";
+        showAuthenticatedControls();
         initApp(true);
       } else {
         errorMsg.querySelector("span").innerText = data.message || "登入失敗";
@@ -533,7 +539,8 @@ function setupEventListeners() {
     "vocabReviewModal",
     "vocabLibraryModal",
     "customDialogModal",
-    "changePasswordModal"
+    "changePasswordModal",
+    "mobileAccountSheet"
   ];
   document.addEventListener("keydown", (e) => {
     if (e.key !== "Escape") return;
@@ -560,6 +567,84 @@ function setupEventListeners() {
         }
       }
     });
+  });
+
+  setupMobileNavigation();
+}
+
+function setupMobileNavigation() {
+  const tabBar = document.getElementById("mobileAppTabBar");
+  const tabButtons = tabBar ? tabBar.querySelectorAll(".mobile-tab-item") : [];
+
+  const switchMobileTab = (tabName) => {
+    if (!tabName) return;
+    document.body.dataset.mobileTab = tabName;
+    try {
+      sessionStorage.setItem("brian_mobile_tab", tabName);
+    } catch (e) {}
+
+    tabButtons.forEach(btn => {
+      btn.classList.toggle("active", btn.getAttribute("data-tab-target") === tabName);
+    });
+
+    if (tabName === "overview") {
+      requestAnimationFrame(() => {
+        const wrapper = document.querySelector(".heatmap-wrapper");
+        if (wrapper) wrapper.scrollLeft = wrapper.scrollWidth;
+      });
+    }
+
+    window.scrollTo({ top: 0, behavior: "instant" });
+  };
+
+  // Restore last active mobile tab in session
+  try {
+    const savedTab = sessionStorage.getItem("brian_mobile_tab");
+    if (savedTab && ["overview", "log", "vocab", "quiz"].includes(savedTab)) {
+      switchMobileTab(savedTab);
+    }
+  } catch (e) {}
+
+  tabButtons.forEach(btn => {
+    btn.addEventListener("click", () => {
+      switchMobileTab(btn.getAttribute("data-tab-target"));
+    });
+  });
+
+  // Mobile More / Account Action Sheet
+  const accountSheet = document.getElementById("mobileAccountSheet");
+  const closeAccountSheet = () => {
+    if (accountSheet) accountSheet.classList.remove("show");
+  };
+
+  document.getElementById("mobileMoreMenuBtn")?.addEventListener("click", () => {
+    if (accountSheet) accountSheet.classList.add("show");
+  });
+  document.getElementById("closeMobileAccountSheetBtn")?.addEventListener("click", closeAccountSheet);
+
+  document.getElementById("mobileMenuVocabBtn")?.addEventListener("click", () => {
+    closeAccountSheet();
+    document.getElementById("openVocabLibraryBtn")?.click();
+  });
+  document.getElementById("mobileMenuExportBtn")?.addEventListener("click", () => {
+    closeAccountSheet();
+    exportAnkiCSV();
+  });
+  document.getElementById("mobileMenuChangePwdBtn")?.addEventListener("click", () => {
+    closeAccountSheet();
+    document.getElementById("changePasswordBtn")?.click();
+  });
+  document.getElementById("mobileMenuLogoutBtn")?.addEventListener("click", () => {
+    closeAccountSheet();
+    document.getElementById("logoutBtn")?.click();
+  });
+
+  // Mobile Vocab Tab quick actions
+  document.getElementById("mobileOpenVocabLibBtn")?.addEventListener("click", () => {
+    document.getElementById("openVocabLibraryBtn")?.click();
+  });
+  document.getElementById("mobileQuickAddVocabBtn")?.addEventListener("click", () => {
+    document.getElementById("manualAddVocabLibBtn")?.click();
   });
 }
 
@@ -785,6 +870,14 @@ function renderHeatmap() {
 
     grid.appendChild(cell);
     tempDate.setDate(tempDate.getDate() + 1);
+  }
+
+  // On narrow screens, auto-scroll heatmap to the right so recent weeks/today are immediately visible
+  const wrapper = grid.parentElement;
+  if (wrapper && wrapper.scrollWidth > wrapper.clientWidth) {
+    requestAnimationFrame(() => {
+      wrapper.scrollLeft = wrapper.scrollWidth;
+    });
   }
 }
 

@@ -897,30 +897,342 @@ h1, h2, h3, h4, h5, h6 {
   margin-bottom: 8px;
 }
 
-/* Mobile Responsiveness for Resume */
-@media (max-width: 992px) {
+/* Blog Panel Backdrop */
+.project-blog-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.48);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  z-index: 1190;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.3s ease;
+}
+
+.project-blog-backdrop.show {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+body.panel-open {
+  overflow: hidden;
+}
+
+/* Mobile Floating Bottom Quick Navigation (Hidden on desktop >= 992px) */
+.mobile-bottom-nav {
+  display: none;
+}
+
+@media (max-width: 991.98px) {
+  html {
+    overflow-x: hidden;
+    scroll-behavior: smooth;
+  }
+
+  body {
+    padding-bottom: calc(84px + env(safe-area-inset-bottom, 0px));
+  }
+
+  #sideNav {
+    padding-top: max(0.5rem, env(safe-area-inset-top, 0px));
+    padding-left: 1rem;
+    padding-right: 1rem;
+  }
+
+  #sideNav .navbar-brand {
+    margin-bottom: 0;
+    font-weight: 700;
+    font-size: 1.05rem;
+    letter-spacing: 0.02em;
+  }
+
   .resume-section {
-    padding-top: 3.5rem !important;
-    padding-bottom: 3.5rem !important;
+    padding: 2.25rem 16px !important;
+    min-height: auto;
+    scroll-margin-top: 64px;
+  }
+
+  .resume-section-content {
+    padding: 1.75rem 1.4rem !important;
+    border-radius: 20px !important;
+  }
+
+  .projects-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+  }
+
+  .mobile-bottom-nav {
+    position: fixed;
+    left: 50%;
+    transform: translateX(-50%);
+    bottom: max(12px, env(safe-area-inset-bottom, 12px));
+    width: min(calc(100vw - 24px), 460px);
+    background: rgba(44, 62, 80, 0.92);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 20px;
+    padding: 6px;
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 4px;
+    z-index: 1100;
+    box-shadow: 0 10px 30px rgba(15, 23, 42, 0.28);
+  }
+
+  .mobile-nav-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    min-height: 48px;
+    padding: 6px 4px;
+    border-radius: 14px;
+    color: rgba(255, 255, 255, 0.72);
+    text-decoration: none;
+    font-size: 11px;
+    font-weight: 600;
+    transition: var(--transition);
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .mobile-nav-item i,
+  .mobile-nav-item svg {
+    font-size: 15px;
+  }
+
+  .mobile-nav-item.active {
+    background: var(--accent-cyan);
+    color: #ffffff;
+    box-shadow: 0 4px 12px rgba(142, 110, 102, 0.35);
+  }
+
+  .mobile-nav-item:active {
+    transform: scale(0.95);
   }
 }
 
-@media (max-width: 576px) {
+@media (max-width: 768px) {
+  .resume-section {
+    padding: 1.5rem 12px !important;
+  }
+
+  .resume-section-content {
+    padding: 1.35rem 1rem !important;
+    border-radius: 18px !important;
+  }
+
   .resume-cover-header {
-    padding: 24px 20px;
-    min-height: 140px;
+    padding: 24px 18px !important;
+    min-height: 175px !important;
+    margin-bottom: 1.5rem !important;
   }
+
   .resume-cover-header h2 {
-    font-size: 20px;
+    font-size: clamp(1.15rem, 5.2vw, 1.45rem);
+    line-height: 1.35;
   }
-  .blog-panel-body {
-    padding: 20px 16px;
+
+  .resume-cover-header p {
+    font-size: 0.9rem !important;
   }
-  .blog-project-title {
-    font-size: 22px;
+
+  h1 {
+    font-size: clamp(2rem, 8.5vw, 2.75rem) !important;
+    line-height: 1.2 !important;
   }
+
+  h2 {
+    font-size: clamp(1.5rem, 6vw, 2rem) !important;
+    margin-bottom: 1.25rem !important;
+  }
+
+  h3 {
+    font-size: 1.15rem !important;
+  }
+
+  .subheading {
+    font-size: 0.95rem !important;
+    word-break: break-word;
+  }
+
+  .lead {
+    font-size: 0.95rem !important;
+    line-height: 1.72 !important;
+  }
+
+  .glass-card {
+    padding: 1.25rem !important;
+    border-radius: 14px !important;
+  }
+
+  .dev-icons {
+    font-size: 1.75rem !important;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 14px;
+  }
+
+  .social-icons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  .social-icons .social-icon {
+    width: 44px;
+    height: 44px;
+    margin-right: 0;
+    font-size: 1rem;
+  }
+
+  /* Terminal CLI Mobile Tuning */
+  .terminal-container {
+    margin-bottom: 1.75rem;
+  }
+
+  .terminal-header {
+    padding: 8px 12px;
+  }
+
+  .terminal-title {
+    font-size: 11px;
+    margin-left: 10px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .terminal-body {
+    height: 220px;
+    padding: 14px;
+    font-size: 12.5px;
+  }
+
+  .terminal-input {
+    font-size: 16px; /* Prevents iOS Safari auto-zoom on focus */
+  }
+
+  .terminal-shortcuts {
+    padding: 10px 12px;
+    gap: 8px;
+  }
+
+  .terminal-shortcut-btn {
+    min-height: 34px;
+    padding: 6px 12px;
+    font-size: 12px;
+  }
+
+  /* Horizontal Scrollable Filter Pills */
+  .portfolio-filters {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scroll-snap-type: x proximity;
+    gap: 8px;
+    margin-bottom: 1.25rem;
+    padding-bottom: 4px;
+    scrollbar-width: none;
+  }
+
+  .portfolio-filters::-webkit-scrollbar {
+    display: none;
+  }
+
+  .filter-btn {
+    flex-shrink: 0;
+    white-space: nowrap;
+    min-height: 40px;
+    padding: 8px 16px;
+    font-size: 13px;
+    scroll-snap-align: start;
+  }
+
+  /* Single Column Zero-Overflow Project Cards */
+  .projects-grid {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+
+  .project-card {
+    padding: 18px;
+    border-radius: 14px;
+  }
+
+  .project-title {
+    font-size: 16.5px;
+  }
+
+  .project-description {
+    font-size: 13.5px;
+    margin-bottom: 14px;
+  }
+
+  .project-link-btn {
+    width: 38px;
+    height: 38px;
+    font-size: 16px;
+  }
+
+  /* Timeline Mobile Polish */
+  .timeline-item {
+    padding: 1.15rem 1.1rem !important;
+    margin-bottom: 1.15rem !important;
+    border-radius: 14px !important;
+  }
+
+  .timeline-item::after {
+    display: none;
+  }
+
+  /* Slide-over Blog Panel -> Full-screen Mobile Sheet */
   .project-blog-panel {
     max-width: 100%;
+    height: 100vh;
+    height: 100dvh;
+  }
+
+  .blog-panel-header {
+    padding: max(12px, env(safe-area-inset-top, 12px)) 16px 12px;
+  }
+
+  .blog-back-btn {
+    min-height: 40px;
+    padding: 6px 4px;
+    font-size: 14.5px;
+  }
+
+  .blog-panel-body {
+    padding: 20px 16px calc(32px + env(safe-area-inset-bottom, 16px));
+  }
+
+  .blog-project-title {
+    font-size: 21px;
+    line-height: 1.35;
+  }
+
+  .blog-project-content {
+    font-size: 14.5px;
+  }
+}
+
+@media (max-width: 400px) {
+  .resume-section {
+    padding: 1.15rem 8px !important;
+  }
+
+  .resume-section-content {
+    padding: 1.1rem 0.85rem !important;
+    border-radius: 16px !important;
+  }
+
+  .glass-card {
+    padding: 1rem !important;
   }
 }
 

@@ -450,6 +450,9 @@ window.openProjectBlog = function(id) {
   }
 
   document.getElementById("projectBlogPanel").classList.add("show");
+  const backdrop = document.getElementById("projectBlogBackdrop");
+  if (backdrop) backdrop.classList.add("show");
+  document.body.classList.add("panel-open");
   document.querySelector(".blog-panel-container").scrollTop = 0;
 };
 
@@ -458,6 +461,9 @@ window.closeProjectBlog = function() {
   if (iframe) iframe.src = ""; // Stop video playback
   const panel = document.getElementById("projectBlogPanel");
   if (panel) panel.classList.remove("show");
+  const backdrop = document.getElementById("projectBlogBackdrop");
+  if (backdrop) backdrop.classList.remove("show");
+  document.body.classList.remove("panel-open");
 };
 
 // Helper: Extracts 11-char Video ID from YouTube link
@@ -486,10 +492,10 @@ function getYoutubeEmbedUrl(url) {
 }
 
 /* ==========================================================================
-   4. Lightweight Custom ScrollSpy for SideNav Highlighting
+   4. Lightweight Custom ScrollSpy for SideNav & Mobile Bottom Nav Highlighting
    ========================================================================== */
 function initCustomScrollSpy() {
-  const navLinks = document.querySelectorAll("#sideNav .nav-link");
+  const navLinks = document.querySelectorAll("#sideNav .nav-link, #mobileBottomNav .mobile-nav-item");
   const sections = document.querySelectorAll(".resume-section");
 
   function spy() {
@@ -512,14 +518,16 @@ function initCustomScrollSpy() {
 
     if (currentId) {
       navLinks.forEach(link => {
+        const href = link.getAttribute("href");
+        if (!href || !href.startsWith("#")) return;
         link.classList.remove("active");
-        if (link.getAttribute("href") === `#${currentId}`) {
+        if (href === `#${currentId}`) {
           link.classList.add("active");
         }
       });
     }
   }
 
-  window.addEventListener("scroll", spy);
+  window.addEventListener("scroll", spy, { passive: true });
   spy();
 }
