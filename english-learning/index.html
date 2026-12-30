@@ -50,8 +50,10 @@
                 <h1>英文沉浸式學習紀錄器 <span>Immersive Tracker</span></h1>
             </div>
             <div class="header-actions">
+                <span id="desktopUserBadge" class="user-identity-badge desktop-only-action" style="display: none;" title="目前登入帳號"><i class="fas fa-user-circle"></i> <span id="desktopUserName"></span></span>
                 <button id="openVocabLibraryBtn" class="btn-secondary-custom desktop-only-action" style="padding: 6px 12px; font-size: 13px; border-color: var(--accent-emerald); color: var(--accent-emerald);"><i class="fas fa-book"></i> 單字庫</button>
                 <button id="syncNowBtn" class="btn-secondary-custom header-sync-btn" style="padding: 6px 12px; font-size: 13px;"><i class="fas fa-cloud-upload-alt"></i> <span>同步</span></button>
+                <button id="backupSheetsBtn" class="btn-secondary-custom desktop-only-action" style="display: none; padding: 6px 12px; font-size: 13px;" title="將 D1 資料備份至 Google 試算表"><i class="fas fa-file-excel"></i> 備份試算表</button>
                 <button id="changePasswordBtn" class="btn-secondary-custom desktop-only-action" style="display: none; padding: 6px 12px; font-size: 13px; border-color: var(--accent-orange); color: var(--accent-orange);"><i class="fas fa-key"></i> 修改密碼</button>
                 <button id="logoutBtn" class="btn-secondary-custom desktop-only-action" style="display: none; padding: 6px 12px; font-size: 13px;"><i class="fas fa-sign-out-alt"></i> 登出</button>
                 <a href="../index.html" class="back-btn desktop-only-action"><i class="fas fa-arrow-left"></i> 返回個人主頁</a>
@@ -218,6 +220,28 @@
 
                     <!-- Output Logger -->
                     <div id="output-log-tab" class="tab-content">
+                        <!-- Learning Loop #1: One-Click Speaking Prompt Generator -->
+                        <div class="speaking-prompt-box" id="speakingPromptBox">
+                            <div class="speaking-prompt-header">
+                                <span class="speaking-prompt-title"><i class="fas fa-microphone-alt"></i> AI 口說對練 Prompt</span>
+                                <select id="promptPersonaSelect" class="prompt-persona-select" aria-label="選擇 AI 對話角色">
+                                    <option value="friendly">友善聊天夥伴</option>
+                                    <option value="interviewer">結構化面試官</option>
+                                </select>
+                            </div>
+                            <div id="speakingPromptContextPreview" class="speaking-prompt-preview">
+                                會自動串聯您最新的輸入主題與今日/待複習單字，複製貼到 Gemini Live 或 ChatGPT Voice 即可開聊。
+                            </div>
+                            <div class="prompt-actions-row">
+                                <button type="button" class="btn-primary-custom prompt-action-btn" id="copySpeakingPromptBtn">
+                                    <i class="fas fa-copy"></i> 一鍵複製口說 Prompt
+                                </button>
+                                <button type="button" class="btn-secondary-custom prompt-action-btn" id="applyPromptTopicBtn">
+                                    <i class="fas fa-magic"></i> 套用為輸出主題
+                                </button>
+                            </div>
+                        </div>
+
                         <form id="outputLogForm">
                             <div class="form-row">
                                 <div class="form-group col-6">
@@ -279,23 +303,41 @@
             <!-- Right Side: Gemini Assistant & Anki Exporter -->
             <div class="layout-side-column">
 
-                <!-- Daily Quiz Card -->
+                <!-- Daily Quiz Card (SRS + Web Speech Pronunciation) -->
                 <div class="tool-card glass mb-4" id="dailyQuizCard">
-                    <div class="header-with-action">
-                        <h3><i class="fas fa-graduation-cap text-orange"></i> 每日測驗 (Daily Quiz)</h3>
-                        <span id="quizStatusBadge" class="badge" style="background: rgba(245,158,11,0.2); color: #f59e0b; padding: 2px 8px; border-radius: 12px; font-size: 11px;">未完成</span>
-                    </div>
-                    <p class="tool-intro" id="quizIntroText">每天完成 5 題單字測驗，保持記憶力！</p>
-                    
-                    <div id="quizContainer" style="display: none; background: rgba(0,0,0,0.2); padding: 15px; border-radius: 8px; margin-top: 10px;">
-                        <div style="display:flex; justify-content: space-between; font-size: 12px; color: var(--text-secondary); margin-bottom: 10px;">
-                            <span>Question <span id="quizCurrentQ">1</span>/5</span>
+                    <div class="header-with-action" style="gap: 8px; flex-wrap: wrap;">
+                        <h3><i class="fas fa-graduation-cap text-orange"></i> 每日測驗 (SRS)</h3>
+                        <div style="display: flex; align-items: center; gap: 6px;">
+                            <button type="button" class="accent-toggle-btn" title="切換美式 / 英式發音">US</button>
+                            <span id="quizStatusBadge" class="badge" style="background: rgba(245,158,11,0.2); color: #b45309; padding: 3px 8px; border-radius: 12px; font-size: 11px; font-weight: 600;">未完成</span>
                         </div>
-                        <h4 id="quizQuestionText" style="text-align: center; margin-bottom: 15px; font-size: 18px; color: var(--text-primary);"></h4>
+                    </div>
+                    <p class="tool-intro" id="quizIntroText">優先抽考「到期複習」與「曾答錯」的單字，每天 5 題強化長期記憶！</p>
+                    
+                    <div id="quizContainer" class="quiz-box" style="display: none;">
+                        <div class="quiz-top-meta">
+                            <span>第 <strong id="quizCurrentQ">1</strong> / <span id="quizTotalQ">5</span> 題</span>
+                            <span id="quizWordMeta" class="quiz-word-meta">新詞</span>
+                        </div>
+                        <div class="quiz-word-header">
+                            <h4 id="quizQuestionText"></h4>
+                            <button type="button" class="btn-speak-word" id="quizSpeakWordBtn" title="朗讀單字發音" aria-label="朗讀單字發音">
+                                <i class="fas fa-volume-up"></i>
+                            </button>
+                        </div>
                         <div id="quizOptionsContainer" style="display: flex; flex-direction: column; gap: 8px;">
                             <!-- Option buttons -->
                         </div>
                     </div>
+
+                    <div id="quizSummaryBox" class="quiz-summary-box" style="display: none;">
+                        <div id="quizSummaryStats" class="quiz-summary-stats"></div>
+                        <div id="quizMissedList" class="quiz-missed-list"></div>
+                        <button type="button" class="btn-secondary-custom w-100 mt-2" id="practiceMoreQuizBtn">
+                            <i class="fas fa-redo"></i> 再練一輪（優先錯題）
+                        </button>
+                    </div>
+
                     <button class="btn-primary-custom w-100 mt-3" id="startQuizBtn" style="background: var(--accent-orange); border-color: var(--accent-orange);"><i class="fas fa-play"></i> 開始今日測驗</button>
                 </div>
 
@@ -446,7 +488,7 @@
     <textarea id="hiddenPromptHolder" style="display:none;"></textarea>
 
     <footer class="app-footer">
-        <p>&copy; 2026 Brian Hsieh. Powered by GitHub Pages & Google Sheets.</p>
+        <p>&copy; 2026 Brian Hsieh. Powered by Cloudflare Pages &amp; D1.</p>
     </footer>
 
     <!-- Toast Notification Container -->
@@ -489,16 +531,25 @@
     <div id="vocabLibraryModal" class="custom-modal">
         <div class="modal-content-wrapper" style="max-width: 800px; height: 85vh; display: flex; flex-direction: column;">
             <div class="modal-content-header">
-                <h4><i class="fas fa-book text-emerald"></i> 完整單字庫 (Vocabulary Library)</h4>
+                <h4 style="display: flex; align-items: center; gap: 10px; margin: 0;">
+                    <span><i class="fas fa-book text-emerald"></i> 完整單字庫</span>
+                    <button type="button" class="accent-toggle-btn" title="切換美式 / 英式發音">US</button>
+                </h4>
                 <button class="modal-close-btn" onclick="closeVocabLibraryModal()">&times;</button>
             </div>
             <div class="modal-content-body" style="flex: 1; display: flex; flex-direction: column; overflow: hidden; padding: 20px;">
-                <div style="display: flex; gap: 10px; margin-bottom: 15px;">
+                <div style="display: flex; gap: 10px; margin-bottom: 10px;">
                     <div style="flex: 1; position: relative;">
-                        <i class="fas fa-search" style="position: absolute; left: 12px; top: 12px; color: var(--text-secondary);"></i>
+                        <i class="fas fa-search" style="position: absolute; left: 12px; top: 14px; color: var(--text-secondary);"></i>
                         <input type="text" id="vocabSearchInput" class="form-control-custom" placeholder="搜尋英文或中文..." style="width: 100%; padding-left: 35px;">
                     </div>
-                    <button class="btn-primary-custom" id="manualAddVocabLibBtn"><i class="fas fa-plus"></i> 新增單字</button>
+                    <button class="btn-primary-custom" id="manualAddVocabLibBtn" style="white-space: nowrap;"><i class="fas fa-plus"></i> 新增</button>
+                </div>
+                <div class="vocab-srs-filters" id="vocabSrsFilters" role="tablist" aria-label="單字複習狀態篩選">
+                    <button type="button" class="srs-filter-btn active" data-srs-filter="all">全部</button>
+                    <button type="button" class="srs-filter-btn" data-srs-filter="due">待複習</button>
+                    <button type="button" class="srs-filter-btn" data-srs-filter="wrong">曾答錯</button>
+                    <button type="button" class="srs-filter-btn" data-srs-filter="mastered">已掌握</button>
                 </div>
                 <div id="fullVocabList" style="flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding-right: 5px;">
                     <!-- Full vocab items here -->
@@ -566,14 +617,27 @@
                 <button type="button" class="modal-close-btn" id="closeMobileAccountSheetBtn">&times;</button>
             </div>
             <div class="modal-content-body mobile-sheet-menu">
+                <div id="mobileUserProfileCard" class="mobile-user-profile-card" style="display: none;">
+                    <div class="profile-avatar-circle"><i class="fas fa-user"></i></div>
+                    <div class="profile-meta">
+                        <strong id="mobileUserDisplayName">User</strong>
+                        <small id="mobileUserHandle">@username</small>
+                    </div>
+                    <span id="mobileStorageBadge" class="storage-mode-badge">D1</span>
+                </div>
                 <button type="button" class="mobile-sheet-item" id="mobileMenuVocabBtn">
                     <span class="sheet-item-icon"><i class="fas fa-book"></i></span>
-                    <span class="sheet-item-text"><strong>完整單字庫</strong><small>搜尋、編輯與管理全部生詞</small></span>
+                    <span class="sheet-item-text"><strong>完整單字庫</strong><small>搜尋、發音、編輯與 SRS 篩選</small></span>
                     <i class="fas fa-chevron-right sheet-item-arrow"></i>
                 </button>
                 <button type="button" class="mobile-sheet-item" id="mobileMenuExportBtn">
                     <span class="sheet-item-icon"><i class="fas fa-file-export"></i></span>
                     <span class="sheet-item-text"><strong>匯出 Anki CSV</strong><small>下載含排版樣式的 Anki 匯入檔</small></span>
+                    <i class="fas fa-chevron-right sheet-item-arrow"></i>
+                </button>
+                <button type="button" class="mobile-sheet-item" id="mobileMenuBackupSheetsBtn" style="display: none;">
+                    <span class="sheet-item-icon"><i class="fas fa-file-excel"></i></span>
+                    <span class="sheet-item-text"><strong>備份至 Google 試算表</strong><small>將目前 D1 紀錄匯出備份</small></span>
                     <i class="fas fa-chevron-right sheet-item-arrow"></i>
                 </button>
                 <button type="button" class="mobile-sheet-item" id="mobileMenuChangePwdBtn" style="display: none;">
@@ -588,7 +652,7 @@
                 </a>
                 <button type="button" class="mobile-sheet-item danger" id="mobileMenuLogoutBtn" style="display: none;">
                     <span class="sheet-item-icon danger"><i class="fas fa-sign-out-alt"></i></span>
-                    <span class="sheet-item-text"><strong>登出系統</strong><small>清除本機登入憑證</small></span>
+                    <span class="sheet-item-text"><strong>登出系統</strong><small>清除本機登入憑證並隔離帳號</small></span>
                     <i class="fas fa-chevron-right sheet-item-arrow"></i>
                 </button>
             </div>

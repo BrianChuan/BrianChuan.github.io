@@ -237,7 +237,7 @@ export async function authenticateRequest(request, env) {
 
   if (env.DB) {
     const { results } = await env.DB.prepare(
-      "SELECT id, username, google_script_url, role FROM users WHERE username = ?"
+      "SELECT id, username, display_name, google_script_url, role FROM users WHERE username = ?"
     ).bind(username).all();
 
     if (results.length > 0) {
@@ -248,8 +248,11 @@ export async function authenticateRequest(request, env) {
       return {
         id: user.id,
         username: user.username,
+        displayName: user.display_name || user.username,
         role: user.role || "user",
-        googleScriptUrl
+        googleScriptUrl,
+        hasGoogleSheets: Boolean(googleScriptUrl),
+        storage: "d1"
       };
     }
   }
@@ -259,8 +262,11 @@ export async function authenticateRequest(request, env) {
     return {
       id: null,
       username,
+      displayName: env.APP_DISPLAY_NAME || username,
       role: "admin",
-      googleScriptUrl
+      googleScriptUrl,
+      hasGoogleSheets: Boolean(googleScriptUrl),
+      storage: googleScriptUrl ? "sheets" : "local"
     };
   }
 

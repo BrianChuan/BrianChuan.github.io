@@ -2164,3 +2164,396 @@ body {
     transform: scale(0.94);
   }
 }
+
+/* ==========================================================================
+   Multi-Account Identity & Learning Loop Styles
+   ========================================================================== */
+.user-identity-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  color: #ffffff;
+  font-size: 12.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.mobile-user-profile-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, #2c3e50 0%, #3b4d61 100%);
+  color: #ffffff;
+  margin-bottom: 4px;
+}
+
+.profile-avatar-circle {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.18);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+  flex-shrink: 0;
+}
+
+.profile-meta {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.profile-meta strong {
+  font-size: 14.5px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.profile-meta small {
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.72);
+}
+
+.storage-mode-badge {
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: rgba(142, 110, 102, 0.9);
+  color: #ffffff;
+  letter-spacing: 0.03em;
+  flex-shrink: 0;
+}
+
+/* Learning Loop #1: Speaking Prompt Generator */
+.speaking-prompt-box {
+  background: linear-gradient(135deg, rgba(44, 62, 80, 0.04) 0%, rgba(142, 110, 102, 0.06) 100%);
+  border: 1px solid rgba(44, 62, 80, 0.12);
+  border-radius: 12px;
+  padding: 14px;
+  margin-bottom: 18px;
+}
+
+.speaking-prompt-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 8px;
+  flex-wrap: wrap;
+}
+
+.speaking-prompt-title {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--accent-emerald);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.prompt-persona-select {
+  background: #ffffff;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  padding: 4px 10px;
+  font-size: 12px;
+  font-family: var(--font-sans);
+  color: var(--text-primary);
+  cursor: pointer;
+}
+
+.speaking-prompt-preview {
+  font-size: 12.5px;
+  color: var(--text-secondary);
+  line-height: 1.5;
+  margin-bottom: 10px;
+}
+
+.prompt-target-words {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.prompt-word-pill {
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #ffffff;
+  border: 1px solid rgba(142, 110, 102, 0.28);
+  color: var(--accent-cyan);
+}
+
+.prompt-actions-row {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.prompt-action-btn {
+  flex: 1;
+  min-width: 140px;
+  padding: 9px 12px;
+  font-size: 12.5px;
+}
+
+/* Learning Loop #2: Pronunciation Controls */
+.accent-toggle-btn {
+  background: #f1f5f9;
+  border: 1px solid var(--border-color);
+  color: var(--accent-emerald);
+  border-radius: 8px;
+  padding: 3px 9px;
+  font-size: 11px;
+  font-weight: 700;
+  font-family: var(--font-mono);
+  cursor: pointer;
+  transition: var(--transition);
+}
+
+.accent-toggle-btn:hover {
+  border-color: var(--accent-cyan);
+  color: var(--accent-cyan);
+}
+
+.btn-speak-word {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: 1px solid rgba(44, 62, 80, 0.14);
+  background: #ffffff;
+  color: var(--accent-emerald);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  cursor: pointer;
+  transition: var(--transition);
+  flex-shrink: 0;
+  touch-action: manipulation;
+}
+
+.btn-speak-word:hover,
+.btn-speak-word:active {
+  background: var(--accent-cyan);
+  border-color: var(--accent-cyan);
+  color: #ffffff;
+}
+
+.btn-speak-sentence {
+  border: none;
+  background: transparent;
+  color: var(--accent-cyan);
+  cursor: pointer;
+  font-size: 12px;
+  padding: 2px 5px;
+  margin-left: 4px;
+  border-radius: 4px;
+  transition: var(--transition);
+}
+
+.btn-speak-sentence:hover {
+  background: rgba(142, 110, 102, 0.12);
+}
+
+/* Learning Loop #3: SRS Daily Quiz & Summary */
+.quiz-box {
+  background: #f8fafc;
+  border: 1px solid var(--border-color);
+  padding: 15px;
+  border-radius: 12px;
+  margin-top: 10px;
+}
+
+.quiz-top-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 12px;
+  color: var(--text-secondary);
+  margin-bottom: 12px;
+}
+
+.quiz-word-meta {
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(44, 62, 80, 0.08);
+  color: var(--accent-emerald);
+}
+
+.quiz-word-meta.is-weak {
+  background: rgba(239, 68, 68, 0.12);
+  color: #b91c1c;
+}
+
+.quiz-word-header {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.quiz-word-header h4 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 800;
+  color: var(--accent-emerald);
+  text-align: center;
+  word-break: break-word;
+}
+
+.quiz-summary-box {
+  margin-top: 12px;
+  padding: 12px;
+  border-radius: 12px;
+  background: #f8fafc;
+  border: 1px solid var(--border-color);
+}
+
+.quiz-summary-stats {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--accent-emerald);
+  margin-bottom: 8px;
+}
+
+.quiz-missed-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 220px;
+  overflow-y: auto;
+}
+
+.quiz-missed-item {
+  background: #ffffff;
+  border: 1px solid rgba(239, 68, 68, 0.22);
+  border-radius: 10px;
+  padding: 10px 12px;
+  font-size: 12.5px;
+}
+
+.quiz-missed-item-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.quiz-missed-item-head strong {
+  color: #b91c1c;
+  font-size: 14px;
+}
+
+.quiz-missed-sentence {
+  margin-top: 4px;
+  font-size: 11.5px;
+  color: var(--text-muted);
+  font-style: italic;
+}
+
+/* Vocabulary Library SRS Filter Pills & Mastery Badges */
+.vocab-srs-filters {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 12px;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  padding-bottom: 2px;
+  scrollbar-width: none;
+}
+
+.vocab-srs-filters::-webkit-scrollbar {
+  display: none;
+}
+
+.srs-filter-btn {
+  flex-shrink: 0;
+  background: #f8fafc;
+  border: 1px solid var(--border-color);
+  color: var(--text-secondary);
+  border-radius: 999px;
+  padding: 6px 12px;
+  font-size: 12px;
+  font-weight: 600;
+  font-family: var(--font-sans);
+  cursor: pointer;
+  transition: var(--transition);
+  white-space: nowrap;
+}
+
+.srs-filter-btn.active {
+  background: var(--accent-emerald);
+  border-color: var(--accent-emerald);
+  color: #ffffff;
+}
+
+.mastery-badge {
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.mastery-badge.level-0 {
+  background: #e2e8f0;
+  color: #475569;
+}
+
+.mastery-badge.level-1 {
+  background: rgba(249, 115, 22, 0.14);
+  color: #c2410c;
+}
+
+.mastery-badge.level-2 {
+  background: rgba(59, 130, 246, 0.14);
+  color: #1d4ed8;
+}
+
+.mastery-badge.level-3 {
+  background: rgba(16, 185, 129, 0.15);
+  color: #047857;
+}
+
+@media (max-width: 768px) {
+  .btn-speak-word {
+    width: 36px;
+    height: 36px;
+    font-size: 14px;
+  }
+
+  .prompt-persona-select {
+    font-size: 14px;
+    min-height: 36px;
+  }
+
+  .prompt-action-btn {
+    min-width: 0;
+    flex: 1 1 100%;
+  }
+
+  .srs-filter-btn {
+    min-height: 34px;
+    padding: 6px 13px;
+    font-size: 12.5px;
+  }
+}
+
