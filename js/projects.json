@@ -96,6 +96,18 @@
     "tags": ["HTML5 Canvas", "Web App", "Side Project", "Cycling"]
   },
   {
+    "id": "english-learning-tracker",
+    "title": "英文沉浸式學習紀錄器 (Side Project)",
+    "semester": "個人 Side Project",
+    "category": "side-project",
+    "description": "自用英文聽讀與口說練習紀錄工具，採用 Cloudflare D1 多帳號架構，整合 AI 單字萃取、SRS 間隔重複測驗、美式／英式發音與手機版 4 分頁介面。",
+    "details": "<h3>開發動機</h3><p>為了追蹤每日英文聽讀與口說練習進度並管理學習過程中累積的單字與例句，自行開發這套網頁學習紀錄工具。基於隱私考量，此專案採帳號登入隔離，作品集頁面僅介紹功能架構。</p><h3>核心功能與技術架構</h3><ul><li><strong>Cloudflare D1 儲存與多帳號隔離登入</strong>：使用 Cloudflare Pages Functions 搭配 D1 資料庫儲存學習紀錄、單字庫與檢核點，並以帳號命名空間隔離不同使用者的資料與本機快取。</li><li><strong>AI 單字萃取與語音輔助</strong>：支援透過 AI 輔助萃取單字與例句，並結合瀏覽器 Web Speech API 提供美式（US）／英式（UK）發音切換。</li><li><strong>SRS 間隔重複測驗</strong>：依據複習狀態與答題紀錄安排測驗順序與熟練度標記，並支援單字篩選複習。</li><li><strong>Google Sheets 選用備份</strong>：保留與 Google Apps Script 串接之選用備份功能，降低單一儲存來源的資料遺失風險。</li><li><strong>行動端使用體驗</strong>：手機版採底部 4 分頁切換（總覽／紀錄／單字／測驗），方便單手紀錄與複習。</li></ul>",
+    "githubUrl": "",
+    "videoUrl": "",
+    "reportUrl": "",
+    "tags": ["Cloudflare D1", "SRS Quiz", "AI Vocab", "Web Speech API", "Side Project"]
+  },
+  {
     "id": "stm32-rps-game",
     "title": "STM32 嵌入式控制實務：「拳利遊戲」互動機",
     "semester": "112-1",
