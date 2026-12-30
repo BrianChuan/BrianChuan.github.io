@@ -23,7 +23,7 @@ const DEFAULT_PROJECTS = [
     "details": "<h3>專案起源與系統痛點</h3><p>本專題針對機車行車與防盜安全需求，設計一套輔助駕駛與防盜系統。傳統機車後照鏡存在視覺盲區，且停放時易遭竊或傾倒。我們採用樹莓派 5（Raspberry Pi 5）與 ESP32 進行分工協作，個人於專題中負責程式實作。</p><h3>核心技術與架構</h3><ul><li><strong>邊緣運算與感測器整合</strong>：於樹莓派 5 載入輕量化 <strong>MobileNet-SSD</strong> 進行即時目標辨識（偵測車輛、行人），並透過 I2C 傳訊至 ESP32，由 ESP32 控制 <strong>HC-SR04 超音波模組</strong> 進行測距與距離警示。</li><li><strong>藍牙自動個人化對鏡</strong>：利用 ESP32 掃描車主手機藍牙 MAC，自動驅動伺服馬達調整後照鏡角度。</li><li><strong>守衛防盜模式</strong>：利用 <strong>MPU6050</strong> 偵測車體異常傾斜或位移，觸發樹莓派 5 錄影並透過 <strong>LINE Messaging API</strong> 非同步發送警報至車主手機。</li></ul><h3>技術挑戰與排除</h3><p>開發中遭遇多工資源競爭與 PWM 訊號干擾，透過 Python <code>threading</code>（multi-threading）進行多執行緒處理，並調整 ESP32 GPIO 狀態降低訊號干擾。</p>",
     "githubUrl": "https://github.com/BrianChuan",
     "videoUrl": "",
-    "reportUrl": "Project Reports/實務專題/成果報告_郭宏源教授_謝進權隊長_111360205.pdf",
+    "reportUrl": "",
     "tags": ["Raspberry Pi 5", "ESP32", "MobileNet-SSD", "LINE Messaging API", "MPU6050"]
   },
   {
@@ -47,7 +47,7 @@ const DEFAULT_PROJECTS = [
     "details": "<h3>解決青年族群「選擇困難症」</h3><p>本系統旨在解決日常決定「吃什麼」的選擇困難。透過對話式介面引導，以情境化、遊戲化的方式，根據使用者當前的心情與喜好，推薦周邊美食餐廳並提供導航連結。</p><h3>關鍵技術架構</h3><ul><li><strong>類 RPG 互動測試與自評</strong>：設計心理情境問題，由使用者決定故事走向，從中評估當下的情緒狀態與飲食偏好。</li><li><strong>RAG 本地美食知識庫</strong>：建置餐廳與情緒特徵對應的本地知識庫，結合檢索增強生成（RAG）技術，配對出符合使用者當下需求的特色餐廳。</li><li><strong>多模態 AI 整合</strong>：使用 <strong>FastAPI</strong> 串接 <strong>Hugging Face API (Diffusion Model)</strong> 生成美食示意圖，並透過 <strong>Groq API</strong> 呼叫 LLM 生成有趣的餐廳介紹與推薦理由。</li><li><strong>導航整合</strong>：提供一鍵導向 Google Maps 路線規劃，串接「心情評測 → AI 推薦 → 地圖導航」的使用流程。</li></ul>",
     "githubUrl": "https://github.com/BrianChuan",
     "videoUrl": "https://youtu.be/pCONBIM6OEc",
-    "reportUrl": "Project Reports/智慧人機互動-期末報告.pdf",
+    "reportUrl": "",
     "tags": ["RAG", "Groq API", "FastAPI", "Stable Diffusion", "HCI"]
   },
   {
@@ -59,7 +59,7 @@ const DEFAULT_PROJECTS = [
     "details": "<h3>社群群組冷場的破冰嘗試</h3><p>根據 Jakob Nielsen (2006) 提出的「90-9-1 參與不均法則（Participation Inequality）」，線上社群中約有 90% 的成員傾向潛水觀察、較少主動發言。本專案以「共同對立面（無害敵人）」為設計理念，開發一個自戀風格的 Line 機器人，引導群組成員一起吐槽互動、活絡氣氛。</p><h3>核心技術實作與決策</h3><ul><li><strong>FastAPI BackgroundTasks 逾時防禦</strong>：因應 Line Webhook 需快速回應的限制，本系統在簽章驗證後立即回傳 HTTP 200，將 LLM 推理與圖像生成移至<strong>背景執行（Background Tasks）</strong>，避免 Webhook 逾時。</li><li><strong>Gemini 2.5 Flash 雙金鑰備援與降級機制</strong>：在 API 呼叫失敗時自動切換至第二組備用金鑰；若仍無法取得回應，則降級改用本地靜態語料庫，降低單一金鑰失效導致服務中斷的風險。</li><li><strong>三大觸發模式</strong>：支援「指令觸發（呼叫 Diffusion 生成早安圖）」、「主動觸發（排程隨機推播）」與「被動觸發（即時 Gemini 搞笑回應）」。</li></ul>",
     "githubUrl": "https://github.com/BrianChuan",
     "videoUrl": "https://youtu.be/7k81M81tYGI",
-    "reportUrl": "Project Reports/114-2 AI進階課程.pdf",
+    "reportUrl": "",
     "tags": ["FastAPI", "Line Bot SDK", "Gemini 2.5 Flash", "Threading", "SD"]
   },
   {
@@ -82,7 +82,7 @@ const DEFAULT_PROJECTS = [
     "description": "硬體描述語言與數位邏輯電路設計。實作模組化乘法器、有限狀態機（FSM）時脈控制電路，並於 FPGA 開發板上完成硬體測試與佈署。",
     "details": "<h3>Verilog 電路描述與邏輯優化</h3><p>深入數位系統設計之實務。包含設計可參數化配置的管線化（Pipelined）乘法器，並透過 ModelSim 進行時脈波形模擬。</p>",
     "githubUrl": "https://github.com/BrianChuan",
-    "videoUrl": "https://youtu.be/7k81M81tYGI",
+    "videoUrl": "",
     "reportUrl": "",
     "tags": ["Verilog", "FPGA", "ModelSim", "Logic Optimization"]
   },
@@ -164,6 +164,15 @@ document.addEventListener("DOMContentLoaded", () => {
    0. Toast, Copy, Share & Dark/Light Theme Helpers
    ========================================================================== */
 let uxToastTimer = null;
+function escapeHtml(value) {
+  return String(value ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
 function showUxToast(message) {
   const toast = document.getElementById("uxToast");
   if (!toast) return;
@@ -385,18 +394,18 @@ function renderProjects() {
       categoryClass = "contest";
       categoryText = "競賽專案";
     }
-    const tagsHtml = (project.tags || []).map(t => `<span class="project-tag">${t}</span>`).join("");
+    const tagsHtml = (project.tags || []).map(t => `<span class="project-tag">${escapeHtml(t)}</span>`).join("");
 
     // Links HTML
     let linksHtml = "";
     if (project.githubUrl) {
-      linksHtml += `<a href="${project.githubUrl}" target="_blank" rel="noopener noreferrer" class="project-link-btn" title="GitHub"><i class="fab fa-github"></i></a>`;
+      linksHtml += `<a href="${escapeHtml(project.githubUrl)}" target="_blank" rel="noopener noreferrer" class="project-link-btn" title="GitHub"><i class="fab fa-github"></i></a>`;
     }
     if (project.videoUrl) {
-      linksHtml += `<a href="${project.videoUrl}" target="_blank" rel="noopener noreferrer" class="project-link-btn" title="影片展示"><i class="fas fa-play"></i></a>`;
+      linksHtml += `<a href="${escapeHtml(project.videoUrl)}" target="_blank" rel="noopener noreferrer" class="project-link-btn" title="影片展示"><i class="fas fa-play"></i></a>`;
     }
     if (project.reportUrl) {
-      linksHtml += `<a href="${project.reportUrl}" target="_blank" rel="noopener noreferrer" class="project-link-btn" title="專案報告"><i class="fas fa-file-pdf"></i></a>`;
+      linksHtml += `<a href="${escapeHtml(project.reportUrl)}" target="_blank" rel="noopener noreferrer" class="project-link-btn" title="專案報告"><i class="fas fa-file-pdf"></i></a>`;
     }
 
     // Extract YouTube ID for Cover Image
@@ -405,22 +414,22 @@ function renderProjects() {
     if (youtubeId) {
       coverHtml = `
         <div class="project-card-cover">
-          <img src="https://img.youtube.com/vi/${youtubeId}/mqdefault.jpg" alt="${project.title}" loading="lazy">
+          <img src="https://img.youtube.com/vi/${escapeHtml(youtubeId)}/mqdefault.jpg" alt="${escapeHtml(project.title)}" loading="lazy">
           <div class="video-play-indicator"><i class="fas fa-play-circle"></i> 影音介紹</div>
         </div>
       `;
     } else {
       const isHardware = (project.tags || []).some(t => ['STM32', 'Raspberry Pi', 'Robotics', 'AGV', 'Verilog', 'FPGA'].includes(t) || t.includes('Pi'));
-      const demoImgUrl = isHardware ? 'assets/img/demo-robotics.png' : 'assets/img/demo-coding.png';
+      const demoImgUrl = isHardware ? 'assets/img/demo-robotics.webp' : 'assets/img/demo-coding.webp';
       const bannerIcon = isHardware ? 'fa-microchip' : 'fa-code';
       const leadTag = (project.tags && project.tags[0]) ? project.tags[0] : categoryText;
       coverHtml = `
         <div class="project-card-cover demo-fallback-cover">
-          <img src="${demoImgUrl}" alt="${project.title}" loading="lazy" style="opacity: 0.8; filter: grayscale(20%);">
+          <img src="${demoImgUrl}" alt="${escapeHtml(project.title)}" loading="lazy" style="opacity: 0.8; filter: grayscale(20%);">
           <div class="video-play-indicator" style="background: rgba(44, 62, 80, 0.7);"><i class="fas fa-image"></i> 示意圖 (Demo)</div>
         </div>
         <div class="project-compact-banner" aria-hidden="true">
-          <span class="project-compact-banner-left"><i class="fas ${bannerIcon}"></i> ${leadTag}</span>
+          <span class="project-compact-banner-left"><i class="fas ${bannerIcon}"></i> ${escapeHtml(leadTag)}</span>
           <span><i class="fas fa-book-open"></i> 專題紀錄</span>
         </div>
       `;
@@ -429,11 +438,11 @@ function renderProjects() {
     card.innerHTML = `
       ${coverHtml}
       <div class="project-header">
-        <span class="project-date">${project.semester}</span>
+        <span class="project-date">${escapeHtml(project.semester)}</span>
         <span class="project-category ${categoryClass}">${categoryText}</span>
       </div>
-      <h3 class="project-title">${project.title}</h3>
-      <p class="project-description">${project.description || "尚無詳細介紹。"}</p>
+      <h3 class="project-title">${escapeHtml(project.title)}</h3>
+      <p class="project-description">${escapeHtml(project.description || "尚無詳細介紹。")}</p>
       <div class="project-tags">
         ${tagsHtml}
       </div>
@@ -621,9 +630,10 @@ function executeCommand(cmd) {
   const body = document.getElementById("terminalBody");
   if (!output || !body) return;
 
+  const safeCmd = escapeHtml(cmd);
   const userLine = document.createElement("div");
   userLine.className = "terminal-prompt";
-  userLine.innerHTML = `<span class="terminal-prompt-symbol">guest@brianchuan:~$</span> <span>${cmd}</span>`;
+  userLine.innerHTML = `<span class="terminal-prompt-symbol">guest@brianchuan:~$</span> <span>${safeCmd}</span>`;
   output.appendChild(userLine);
 
   const cleanCmd = cmd.toLowerCase().trim();
@@ -676,7 +686,7 @@ function executeCommand(cmd) {
       return;
     default:
       if (cleanCmd !== "") {
-        responseLine.innerHTML = `<p style="color:#ef4444">Command not found: "${cmd}". Type <span style="color:#8e6e66">help</span> for assistance.</p>`;
+        responseLine.innerHTML = `<p style="color:#ef4444">Command not found: "${safeCmd}". Type <span style="color:#8e6e66">help</span> for assistance.</p>`;
       }
   }
 

@@ -1,0 +1,23 @@
+# Copy this file to wrangler.toml for local development with `npx wrangler pages dev .`
+name = "brianchuan-site"
+compatibility_date = "2026-01-01"
+pages_build_output_dir = "."
+
+# Bind your Cloudflare D1 database (replace database_id with your actual D1 ID)
+# Note: schema.sql creates all 5 tables (users, learning_logs, vocab_items, checkpoints, login_logs)
+# and the API layer also auto-bootstraps missing tables idempotently on first request.
+# [[d1_databases]]
+# binding = "DB"
+# database_name = "english-tracker-db"
+# database_id = "YOUR_D1_DATABASE_ID"
+
+# Local development variables can be placed in a gitignored `.dev.vars` file:
+# JWT_SECRET="your-random-32-plus-char-secret"
+# Set to "true" ONLY after merging to main to auto-upgrade legacy SHA-256 hashes to PBKDF2:
+# AUTO_UPGRADE_PASSWORD_HASH="false"
+# GEMINI_API_KEY="your-gemini-api-key"
+# GEMINI_MODEL="gemini-3.5-flash"
+# Optional Google Sheets backup / one-time legacy import:
+# GAS_SECRET="your-shared-gas-secret"
+# GOOGLE_SCRIPT_URL="https://script.google.com/macros/s/YOUR_SCRIPT_ID/exec"
+
