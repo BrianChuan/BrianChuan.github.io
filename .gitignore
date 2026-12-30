@@ -14,7 +14,11 @@ Thumbs.db
 # Ignore local credentials config file for Option A
 english-learning/config.json
 
-# Cloudflare local dev secrets
-.dev.vars
+# Cloudflare local dev secrets & wrangler files
+.wrangler
 .wrangler/
+.dev.vars*
+!.dev.vars.example
+.env*
+!.env.example
 wrangler.toml
