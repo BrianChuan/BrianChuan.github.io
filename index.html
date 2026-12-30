@@ -3,14 +3,26 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <meta name="theme-color" content="#f4f6f9">
-    <meta name="description" content="謝進權 Brian Hsieh 的個人門戶入口：英文沉浸式學習紀錄器、個人簡歷與專案作品集、武嶺登頂證書產生器。">
+    <meta name="theme-color" content="#f4f6f9" id="metaThemeColor">
+    <meta name="description" content="謝進權 Brian Hsieh 的個人門戶入口：個人簡歷與專案作品集、武嶺登頂證書產生器。">
     <meta property="og:title" content="Brian Hsieh | 個人常用連結門戶">
-    <meta property="og:description" content="專注於人工智慧 (AI) 應用、資訊安全、軟體開發與數據分析。個人工具與作品專欄入口。">
+    <meta property="og:description" content="專注於人工智慧 (AI) 應用、資訊安全與軟硬體整合。個人工具與作品專欄入口。">
     <meta property="og:type" content="website">
     <meta property="og:image" content="assets/img/profile.jpeg">
     <title>Brian Hsieh | 個人常用連結門戶</title>
     <link rel="icon" type="image/x-icon" href="assets/img/favicon.ico">
+    <script>
+        (function() {
+            try {
+                var saved = localStorage.getItem('brian_portfolio_theme');
+                var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+                var theme = saved || (prefersDark ? 'dark' : 'light');
+                document.documentElement.setAttribute('data-theme', theme);
+                var meta = document.getElementById('metaThemeColor');
+                if (meta) meta.setAttribute('content', theme === 'dark' ? '#0f172a' : '#f4f6f9');
+            } catch (e) {}
+        })();
+    </script>
     <!-- Google Fonts -->
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Fira+Code:wght@400;500&display=swap" rel="stylesheet">
     <!-- Font Awesome -->
@@ -18,30 +30,46 @@
     <style>
         :root {
             --bg-primary: #f4f6f9;
+            --bg-gradient: linear-gradient(135deg, #f4f6f9 0%, #e9eff4 100%);
             --bg-secondary: #ffffff;
+            --bg-card-subtle: #f8fafc;
+            --icon-bg: rgba(44, 62, 80, 0.06);
             --border-color: rgba(44, 62, 80, 0.1);
             --text-primary: #2d3748;
             --text-secondary: #4a5568;
             --text-muted: #718096;
             --accent-terracotta: #8e6e66;
             --accent-slate: #2c3e50;
-            --transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+            --heading-color: #2c3e50;
+            --shadow-portal: 0 10px 30px rgba(44, 62, 80, 0.06);
+            --transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        [data-theme="dark"] {
+            --bg-primary: #0f172a;
+            --bg-gradient: linear-gradient(135deg, #0f172a 0%, #162033 100%);
+            --bg-secondary: #1e293b;
+            --bg-card-subtle: #253349;
+            --icon-bg: rgba(226, 232, 240, 0.08);
+            --border-color: rgba(226, 232, 240, 0.12);
+            --text-primary: #f1f5f9;
+            --text-secondary: #cbd5e1;
+            --text-muted: #94a3b8;
+            --accent-terracotta: #c49a91;
+            --accent-slate: #cbd5e1;
+            --heading-color: #f8fafc;
+            --shadow-portal: 0 18px 40px rgba(2, 6, 23, 0.45);
         }
 
         * {
             box-sizing: border-box;
             margin: 0;
             padding: 0;
-            -webkit-tap-highlight-color: transparent;
-        }
-
-        html {
-            overflow-x: hidden;
         }
 
         body {
             background-color: var(--bg-primary);
-            background: linear-gradient(145deg, #f4f6f9 0%, #e7eef4 100%);
+            background: var(--bg-gradient);
             color: var(--text-primary);
             font-family: 'Outfit', sans-serif;
             min-height: 100vh;
@@ -50,8 +78,11 @@
             flex-direction: column;
             align-items: center;
             justify-content: center;
-            padding: max(24px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(24px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
-            overflow-x: hidden;
+            padding: 24px;
+            padding: max(24px, env(safe-area-inset-top)) max(24px, env(safe-area-inset-right)) max(24px, env(safe-area-inset-bottom)) max(24px, env(safe-area-inset-left));
+            -webkit-text-size-adjust: 100%;
+            text-size-adjust: 100%;
+            transition: background 0.3s ease, color 0.3s ease;
         }
 
         .portal-container {
@@ -61,10 +92,11 @@
             border: 1px solid var(--border-color);
             border-radius: 24px;
             padding: 40px 30px;
-            box-shadow: 0 12px 36px rgba(44, 62, 80, 0.06);
+            box-shadow: var(--shadow-portal);
             text-align: center;
             position: relative;
             overflow: hidden;
+            transition: background-color 0.3s ease, border-color 0.3s ease;
         }
 
         .portal-container::before {
@@ -74,11 +106,48 @@
             left: 0;
             width: 100%;
             height: 6px;
-            background: linear-gradient(90deg, var(--accent-terracotta), var(--accent-slate));
+            background: linear-gradient(90deg, var(--accent-terracotta), #2c3e50);
+        }
+
+        .portal-top-actions {
+            position: absolute;
+            top: 16px;
+            right: 16px;
+            display: flex;
+            gap: 8px;
+            z-index: 2;
+        }
+
+        .portal-icon-btn {
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            border: 1px solid var(--border-color);
+            background: var(--bg-card-subtle);
+            color: var(--accent-slate);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
+            cursor: pointer;
+            transition: var(--transition);
+        }
+
+        @media (hover: hover) {
+            .portal-icon-btn:hover {
+                background: var(--accent-terracotta);
+                color: #ffffff;
+                border-color: var(--accent-terracotta);
+            }
+        }
+
+        .portal-icon-btn:active {
+            transform: scale(0.95);
         }
 
         .profile-area {
-            margin-bottom: 28px;
+            margin-bottom: 30px;
+            margin-top: 8px;
         }
 
         .profile-img {
@@ -91,13 +160,19 @@
             transition: var(--transition);
         }
 
+        @media (hover: hover) {
+            .profile-img:hover {
+                transform: scale(1.03);
+                box-shadow: 0 6px 20px rgba(142, 110, 102, 0.35);
+            }
+        }
+
         .profile-name {
-            font-size: clamp(21px, 5vw, 26px);
+            font-size: 24px;
             font-weight: 800;
-            color: var(--accent-slate);
-            margin-top: 14px;
+            color: var(--heading-color);
+            margin-top: 15px;
             margin-bottom: 6px;
-            letter-spacing: -0.01em;
         }
 
         .profile-title {
@@ -105,96 +180,113 @@
             font-weight: 600;
             color: var(--accent-terracotta);
             text-transform: uppercase;
-            letter-spacing: 0.08em;
-            margin-bottom: 10px;
+            letter-spacing: 0.1em;
+            margin-bottom: 12px;
         }
 
         .profile-desc {
             font-size: 14px;
             color: var(--text-secondary);
             line-height: 1.6;
-            max-width: 440px;
+            max-width: 420px;
             margin: 0 auto;
         }
 
         .links-grid {
             display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-            gap: 16px;
+            grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+            gap: 20px;
             width: 100%;
-            margin-top: 26px;
+            margin-top: 30px;
         }
 
         .portal-link-card {
             display: flex;
             align-items: center;
             text-decoration: none;
-            background: #f8fafc;
+            background: var(--bg-card-subtle);
             border: 1px solid var(--border-color);
-            border-radius: 16px;
-            padding: 18px 20px;
-            min-height: 72px;
+            border-radius: 14px;
+            padding: 18px 24px;
             transition: var(--transition);
             color: var(--text-primary);
             position: relative;
-            touch-action: manipulation;
         }
 
-        .portal-link-card:active {
-            transform: scale(0.985);
-            border-color: var(--accent-terracotta);
-            background: rgba(142, 110, 102, 0.07);
+        @media (hover: hover) {
+            .portal-link-card:hover {
+                transform: translateY(-3px);
+                border-color: var(--accent-terracotta);
+                background: rgba(142, 110, 102, 0.08);
+                box-shadow: 0 6px 15px rgba(142, 110, 102, 0.12);
+            }
         }
 
         .card-icon {
-            font-size: 22px;
-            width: 46px;
-            height: 46px;
-            flex-shrink: 0;
+            font-size: 24px;
+            width: 44px;
+            height: 44px;
             display: flex;
             align-items: center;
             justify-content: center;
-            border-radius: 12px;
-            background: rgba(44, 62, 80, 0.06);
-            color: var(--accent-slate);
-            margin-right: 16px;
+            border-radius: 10px;
+            background: var(--icon-bg);
+            color: var(--heading-color);
+            margin-right: 18px;
             transition: var(--transition);
+        }
+
+        @media (hover: hover) {
+            .portal-link-card:hover .card-icon {
+                background: var(--accent-terracotta);
+                color: #ffffff;
+            }
         }
 
         .card-text {
             text-align: left;
-            flex: 1;
-            min-width: 0;
+            flex-grow: 1;
         }
 
         .card-title {
             font-size: 16px;
             font-weight: 700;
-            color: var(--accent-slate);
-            margin-bottom: 3px;
-            line-height: 1.3;
+            color: var(--heading-color);
+            margin-bottom: 4px;
+            transition: color 0.2s ease;
+        }
+
+        @media (hover: hover) {
+            .portal-link-card:hover .card-title {
+                color: var(--accent-terracotta);
+            }
         }
 
         .card-subtitle {
-            font-size: 12.5px;
+            font-size: 12px;
             color: var(--text-secondary);
-            line-height: 1.45;
         }
 
         .card-arrow {
-            font-size: 15px;
+            font-size: 16px;
             color: var(--text-muted);
-            margin-left: 10px;
-            flex-shrink: 0;
             transition: var(--transition);
+        }
+
+        @media (hover: hover) {
+            .portal-link-card:hover .card-arrow {
+                transform: translateX(4px);
+                color: var(--accent-terracotta);
+            }
         }
 
         /* Social icons at bottom */
         .portal-socials {
             display: flex;
             justify-content: center;
-            gap: 16px;
-            margin-top: 30px;
+            flex-wrap: wrap;
+            gap: 14px;
+            margin-top: 32px;
         }
 
         .social-link {
@@ -206,42 +298,14 @@
             display: flex;
             align-items: center;
             justify-content: center;
-            background: #f8fafc;
+            background: var(--bg-card-subtle);
             border: 1px solid var(--border-color);
             transition: var(--transition);
             text-decoration: none;
-            touch-action: manipulation;
-        }
-
-        .social-link:active {
-            transform: scale(0.94);
-            background: var(--accent-terracotta);
-            color: #ffffff;
-            border-color: var(--accent-terracotta);
+            cursor: pointer;
         }
 
         @media (hover: hover) {
-            .profile-img:hover {
-                transform: scale(1.03);
-                box-shadow: 0 6px 20px rgba(142, 110, 102, 0.35);
-            }
-            .portal-link-card:hover {
-                transform: translateY(-3px);
-                border-color: var(--accent-terracotta);
-                background: rgba(142, 110, 102, 0.04);
-                box-shadow: 0 6px 15px rgba(142, 110, 102, 0.08);
-            }
-            .portal-link-card:hover .card-icon {
-                background: var(--accent-terracotta);
-                color: #ffffff;
-            }
-            .portal-link-card:hover .card-title {
-                color: var(--accent-terracotta);
-            }
-            .portal-link-card:hover .card-arrow {
-                transform: translateX(4px);
-                color: var(--accent-terracotta);
-            }
             .social-link:hover {
                 background: var(--accent-terracotta);
                 color: #ffffff;
@@ -250,55 +314,100 @@
             }
         }
 
+        .portal-link-card:active {
+            transform: scale(0.99);
+            border-color: var(--accent-terracotta);
+            background: rgba(142, 110, 102, 0.08);
+        }
+
+        .social-link:active {
+            background: var(--accent-terracotta);
+            color: #ffffff;
+            border-color: var(--accent-terracotta);
+        }
+
+        .portal-link-card:focus-visible,
+        .social-link:focus-visible,
+        .portal-icon-btn:focus-visible {
+            outline: 2px solid var(--accent-terracotta);
+            outline-offset: 2px;
+        }
+
+        .card-icon,
+        .card-arrow {
+            flex-shrink: 0;
+        }
+
+        .card-text {
+            min-width: 0;
+        }
+
         .portal-footer {
-            margin-top: 28px;
-            font-size: 11.5px;
+            margin-top: 32px;
+            font-size: 11px;
             color: var(--text-muted);
         }
 
+        .portal-toast {
+            position: fixed;
+            left: 50%;
+            bottom: max(24px, env(safe-area-inset-bottom));
+            transform: translate(-50%, 16px);
+            background: #1e293b;
+            color: #f8fafc;
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            padding: 10px 18px;
+            border-radius: 999px;
+            font-size: 13px;
+            font-weight: 500;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.25);
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.25s ease, transform 0.25s ease;
+            z-index: 2000;
+            max-width: calc(100vw - 32px);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .portal-toast.show {
+            opacity: 1;
+            transform: translate(-50%, 0);
+        }
+
         /* Mobile adaptation */
-        @media (max-width: 640px) {
+        @media (max-width: 576px) {
             body {
-                justify-content: flex-start;
-                padding-top: max(16px, env(safe-area-inset-top));
-                padding-bottom: max(20px, env(safe-area-inset-bottom));
+                padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
             }
             .portal-container {
-                padding: 26px 18px 22px;
-                border-radius: 20px;
-                margin: auto 0;
+                padding: 28px 18px;
+                border-radius: 18px;
             }
-            .profile-area {
-                margin-bottom: 20px;
+            .portal-top-actions {
+                top: 12px;
+                right: 12px;
+                gap: 6px;
             }
             .profile-img {
-                width: 84px;
-                height: 84px;
-                border-width: 3px;
+                width: 90px;
+                height: 90px;
             }
-            .profile-title {
-                font-size: 12px;
-                margin-bottom: 8px;
-            }
-            .profile-desc {
-                font-size: 13px;
-                line-height: 1.55;
+            .profile-name {
+                font-size: 20px;
             }
             .links-grid {
-                grid-template-columns: 1fr;
-                gap: 12px;
-                margin-top: 20px;
+                gap: 14px;
+                margin-top: 24px;
             }
             .portal-link-card {
                 padding: 14px 16px;
-                min-height: 68px;
-                border-radius: 14px;
-                background: #ffffff;
-                box-shadow: 0 2px 10px rgba(44, 62, 80, 0.04);
+                min-height: 64px;
             }
             .card-icon {
-                width: 44px;
-                height: 44px;
+                width: 40px;
+                height: 40px;
                 font-size: 20px;
                 margin-right: 14px;
             }
@@ -307,13 +416,15 @@
             }
             .card-subtitle {
                 font-size: 12px;
+                line-height: 1.45;
             }
-            .portal-socials {
-                margin-top: 24px;
-                gap: 18px;
-            }
-            .portal-footer {
-                margin-top: 22px;
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after {
+                animation-duration: 0.01ms !important;
+                animation-iteration-count: 1 !important;
+                transition-duration: 0.01ms !important;
             }
         }
     </style>
@@ -321,25 +432,24 @@
 <body>
 
     <div class="portal-container">
+        <div class="portal-top-actions">
+            <button type="button" class="portal-icon-btn" id="portalShareBtn" aria-label="分享個人網站" title="分享個人網站">
+                <i class="fas fa-share-alt"></i>
+            </button>
+            <button type="button" class="portal-icon-btn" id="portalThemeToggle" aria-label="切換深淺色主題" title="切換深淺色主題">
+                <i class="fas fa-moon" id="portalThemeIcon"></i>
+            </button>
+        </div>
+
         <div class="profile-area">
             <img src="assets/img/profile.jpeg" alt="Brian Hsieh" class="profile-img">
             <h2 class="profile-name">謝進權 Brian</h2>
-            <div class="profile-title">臺北科技大學 電子工程系</div>
-            <p class="profile-desc">專注於人工智慧 (AI) 應用、資訊安全、軟體開發與數據分析。這是我的個人常用工具及作品專欄入口導覽。</p>
+            <div class="profile-title">臺北科技大學 電子工程系 畢業 · 服役中</div>
+            <p class="profile-desc">專注於人工智慧 (AI) 應用、資訊安全與軟硬體整合。這是我的個人常用工具及作品專欄入口導覽。</p>
         </div>
 
         <div class="links-grid">
-            <!-- Link 1: Immersive English Learning Tracker -->
-            <a href="english-learning/index.html" class="portal-link-card">
-                <div class="card-icon"><i class="fas fa-language"></i></div>
-                <div class="card-text">
-                    <div class="card-title">英文沉浸式學習紀錄器</div>
-                    <div class="card-subtitle">記錄每日 1hr 輸入 + 1hr 輸出之聽讀口說進度</div>
-                </div>
-                <div class="card-arrow"><i class="fas fa-chevron-right"></i></div>
-            </a>
-
-            <!-- Link 2: Resume & Portfolio -->
+            <!-- Link 1: Resume & Portfolio -->
             <a href="./resume.html" class="portal-link-card">
                 <div class="card-icon"><i class="fas fa-file-invoice"></i></div>
                 <div class="card-text">
@@ -350,7 +460,7 @@
             </a>
 
             <!-- Link 3: WuLing KOM Certificate website -->
-            <a href="https://brianchuan.github.io/WuLing-KOM-certificate/" target="_blank" rel="noopener noreferrer" class="portal-link-card">
+            <a href="https://brianchuan.github.io/WuLing-KOM-certificate/" target="_blank" class="portal-link-card">
                 <div class="card-icon"><i class="fas fa-certificate"></i></div>
                 <div class="card-text">
                     <div class="card-title">武嶺登頂證書產生器</div>
@@ -361,9 +471,10 @@
         </div>
 
         <div class="portal-socials">
-            <a href="https://github.com/BrianChuan" target="_blank" rel="noopener noreferrer" class="social-link" title="GitHub"><i class="fab fa-github"></i></a>
-            <a href="https://www.linkedin.com/in/brian-hsieh0103/" target="_blank" rel="noopener noreferrer" class="social-link" title="LinkedIn"><i class="fab fa-linkedin-in"></i></a>
-            <a href="mailto:0103.brian@gmail.com" class="social-link" title="Email"><i class="far fa-envelope"></i></a>
+            <a href="https://github.com/BrianChuan" target="_blank" class="social-link" title="GitHub"><i class="fab fa-github"></i></a>
+            <a href="https://www.linkedin.com/in/brian-hsieh0103/" target="_blank" class="social-link" title="LinkedIn"><i class="fab fa-linkedin-in"></i></a>
+            <a href="mailto:0103.brian@gmail.com" class="social-link" title="寄送 Email"><i class="far fa-envelope"></i></a>
+            <button type="button" class="social-link" id="portalCopyEmailBtn" aria-label="複製 Email 地址" title="複製 Email：0103.brian@gmail.com"><i class="far fa-copy"></i></button>
         </div>
 
         <div class="portal-footer">
@@ -371,5 +482,89 @@
         </div>
     </div>
 
+    <div class="portal-toast" id="portalToast" role="status" aria-live="polite"></div>
+
+    <script>
+        (function() {
+            var toastTimer = null;
+            function showToast(msg) {
+                var el = document.getElementById('portalToast');
+                if (!el) return;
+                el.textContent = msg;
+                el.classList.add('show');
+                clearTimeout(toastTimer);
+                toastTimer = setTimeout(function() { el.classList.remove('show'); }, 2200);
+            }
+
+            function copyText(text, successMsg) {
+                if (navigator.clipboard && window.isSecureContext) {
+                    navigator.clipboard.writeText(text).then(function() {
+                        showToast(successMsg);
+                    }).catch(function() { fallbackCopy(text, successMsg); });
+                } else {
+                    fallbackCopy(text, successMsg);
+                }
+            }
+
+            function fallbackCopy(text, successMsg) {
+                var ta = document.createElement('textarea');
+                ta.value = text;
+                ta.style.position = 'fixed';
+                ta.style.opacity = '0';
+                document.body.appendChild(ta);
+                ta.select();
+                try { document.execCommand('copy'); showToast(successMsg); } catch (e) {}
+                document.body.removeChild(ta);
+            }
+
+            function syncThemeButton() {
+                var current = document.documentElement.getAttribute('data-theme') || 'light';
+                var btn = document.getElementById('portalThemeToggle');
+                if (btn) {
+                    btn.innerHTML = current === 'dark' ? '<i class="fas fa-sun"></i>' : '<i class="fas fa-moon"></i>';
+                    btn.setAttribute('aria-label', current === 'dark' ? '切換為淺色主題' : '切換為深色主題');
+                }
+                var meta = document.getElementById('metaThemeColor');
+                if (meta) meta.setAttribute('content', current === 'dark' ? '#0f172a' : '#f4f6f9');
+            }
+
+            syncThemeButton();
+
+            var themeBtn = document.getElementById('portalThemeToggle');
+            if (themeBtn) {
+                themeBtn.addEventListener('click', function() {
+                    var current = document.documentElement.getAttribute('data-theme') || 'light';
+                    var next = current === 'dark' ? 'light' : 'dark';
+                    document.documentElement.setAttribute('data-theme', next);
+                    try { localStorage.setItem('brian_portfolio_theme', next); } catch (e) {}
+                    syncThemeButton();
+                    showToast(next === 'dark' ? '已切換為深色模式' : '已切換為淺色模式');
+                });
+            }
+
+            var copyEmailBtn = document.getElementById('portalCopyEmailBtn');
+            if (copyEmailBtn) {
+                copyEmailBtn.addEventListener('click', function() {
+                    copyText('0103.brian@gmail.com', '已複製 Email：0103.brian@gmail.com');
+                });
+            }
+
+            var shareBtn = document.getElementById('portalShareBtn');
+            if (shareBtn) {
+                shareBtn.addEventListener('click', function() {
+                    var shareData = {
+                        title: document.title,
+                        text: '謝進權 Brian — 個人作品集與常用連結門戶',
+                        url: window.location.href
+                    };
+                    if (navigator.share) {
+                        navigator.share(shareData).catch(function() {});
+                    } else {
+                        copyText(window.location.href, '已複製網站連結');
+                    }
+                });
+            }
+        })();
+    </script>
 </body>
 </html>
